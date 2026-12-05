@@ -19,7 +19,7 @@ const OTROS = [
     [['Espacio'], 'El siguiente punto va aparte'],
     [['R'], 'Abrir o cerrar «Repetir una parte»'],
   ]],
-  ['Deshacer', [
+  ['Deshacer (en el editor de piezas y en el montaje)', [
     [['Ctrl + Z'], 'Deshacer'],
     [['Ctrl + Y'], 'Rehacer'],
   ]],

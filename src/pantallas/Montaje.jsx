@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { colocaciones } from '../vista3d/montaje.js'
 import { leerPref } from '../datos/progreso.js'
 
@@ -17,10 +17,43 @@ export default function Montaje({ proyecto, editar, volver }) {
   const [sel, setSel] = useState(colocadas[0]?.clave ?? null)
   const elegida = colocadas.find(c => c.clave === sel)
 
+  // Deshacer y rehacer: copias del montaje antes de cada cambio
+  const historial = useRef([])
+  const futuro = useRef([])
+  const [, repintar] = useState(0)
+  const montajeActual = () => structuredClone(proyecto.montaje ?? [])
+  function apuntar() {
+    historial.current.push(montajeActual())
+    if (historial.current.length > 200) historial.current.shift()
+    futuro.current = []
+  }
+  function viajar(desde, hacia) {
+    const otro = desde.current.pop()
+    if (!otro) return
+    hacia.current.push(montajeActual())
+    editar(p => { p.montaje = otro })
+    repintar(n => n + 1)
+  }
+  const deshacer = () => viajar(historial, futuro)
+  const rehacer = () => viajar(futuro, historial)
+  useEffect(() => {
+    const tecla = ev => {
+      if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || document.querySelector('dialog[open]') || ev.target.closest?.('input, textarea, select, [contenteditable]')) return
+      const k = ev.key.toLowerCase()
+      const accion = k === 'z' ? (ev.shiftKey ? rehacer : deshacer) : k === 'y' ? rehacer : null
+      if (!accion) return
+      ev.preventDefault()
+      accion()
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  })
+
   // Guarda la posición y el giro de una pieza (la primera vez se apunta en el montaje del proyecto)
   function cambiar(clave, fn) {
     const c = colocadas.find(x => x.clave === clave)
     if (!c) return
+    apuntar()
     editar(p => {
       p.montaje ??= []
       let m = p.montaje.find(x => x.pieza === c.pieza.id && x.copia === c.copia)
@@ -32,6 +65,7 @@ export default function Montaje({ proyecto, editar, volver }) {
   }
   const quitar = clave => {
     const c = colocadas.find(x => x.clave === clave)
+    apuntar()
     editar(p => { p.montaje = (p.montaje ?? []).filter(m => !(m.pieza === c.pieza.id && m.copia === c.copia)) })
   }
 
@@ -65,6 +99,8 @@ export default function Montaje({ proyecto, editar, volver }) {
                   {GIRAR.map(([t, eje, d]) => <button key={t} onClick={() => cambiar(sel, m => { m.rot[eje] += d })}>{t}</button>)}
                 </div>
                 <div className="botones">
+                  <button onClick={deshacer} disabled={!historial.current.length}>Deshacer</button>
+                  <button onClick={rehacer} disabled={!futuro.current.length}>Rehacer</button>
                   <button className="peligro" disabled={!elegida.guardada} onClick={() => quitar(sel)}>Volver a su sitio</button>
                 </div>
               </>
