@@ -6,6 +6,7 @@ import ListaProyectos from './pantallas/ListaProyectos.jsx'
 import Proyecto from './pantallas/Proyecto.jsx'
 import EditorPieza from './pantallas/EditorPieza.jsx'
 import Ayuda from './pantallas/Ayuda.jsx'
+import ModoTejer from './pantallas/ModoTejer.jsx'
 
 const leerEstilo = () => { try { return localStorage.getItem('estilo') || 'rana' } catch { return 'rana' } }
 
@@ -71,11 +72,13 @@ function App() {
       </header>
       <Ayuda abierta={ayuda} cerrar={() => setAyuda(false)} />
       {aviso && <div className="aviso-global" role="alert">{aviso} <button onClick={() => setAviso('')}>Cerrar</button></div>}
-      {pieza ? (
-        <EditorPieza key={pieza.id} proyecto={proyecto} pieza={pieza} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({ proyecto: proyecto.id })} />
+      {pieza && vista.tejer ? (
+        <ModoTejer key={pieza.id} proyecto={proyecto} pieza={pieza} volver={() => setVista({ proyecto: proyecto.id })} />
+      ) : pieza ? (
+        <EditorPieza tejer={() => setVista({ proyecto: proyecto.id, pieza: pieza.id, tejer: true })} key={pieza.id} proyecto={proyecto} pieza={pieza} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({ proyecto: proyecto.id })} />
       ) : proyecto ? (
         <Proyecto proyecto={proyecto} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({})}
-          abrirPieza={id => setVista({ proyecto: proyecto.id, pieza: id })} avisar={setAviso} />
+          abrirPieza={id => setVista({ proyecto: proyecto.id, pieza: id })} tejerPieza={id => setVista({ proyecto: proyecto.id, pieza: id, tejer: true })} avisar={setAviso} />
       ) : (
         <ListaProyectos proyectos={proyectos} anadir={anadir} quitar={quitar} avisar={setAviso}
           abrir={id => setVista({ proyecto: id })} persistente={persistente} />

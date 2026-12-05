@@ -23,6 +23,11 @@ const OTROS = [
     [['Ctrl + Z'], 'Deshacer'],
     [['Ctrl + Y'], 'Rehacer'],
   ]],
+  ['Modo tejer', [
+    [['Espacio'], 'Suma 1 al contador'],
+    [['Borrar'], 'Resta 1 (al principio de una vuelta, vuelve a la anterior)'],
+    [['Intro'], 'Vuelta hecha (o «Hecho» en una nota)'],
+  ]],
   ['Esta ayuda', [
     [['?'], 'Abrir la ayuda'],
     [['Esc'], 'Cerrarla'],
@@ -43,7 +48,7 @@ export default function Ayuda({ abierta, cerrar }) {
     <dialog ref={ref} className="ayuda" onClose={cerrar} onClick={e => { if (e.target === ref.current) cerrar() }}>
       <div className="dentro">
       <div className="fila"><h2>Atajos de teclado</h2><button onClick={cerrar}>Cerrar</button></div>
-      <p className="nota">Funcionan en el editor de piezas, cuando no se está escribiendo en una casilla.</p>
+      <p className="nota">Funcionan cuando no se está escribiendo en una casilla. Las de puntos, vueltas y deshacer son del editor de piezas.</p>
       <h3>Añadir punto</h3>
       <table>
         <tbody>

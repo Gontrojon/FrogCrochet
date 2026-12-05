@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { analizar, juntarIguales } from './vueltas.js'
+import { analizar, juntarIguales, pasos } from './vueltas.js'
 
 let n = 0
 const V = (elementos, repetir = 'no', copias = 1, subida = 1) => ({ id: String(n++), elementos, repetir, copias, subida })
@@ -137,4 +137,24 @@ test('Óvalo: la vuelta alrededor de la cadeneta no da falsos avisos; piña cuen
   assert.equal(analizar(pina)[1].total, 6)
   const mal = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pb', 4), e('aum')], 'fin')] }
   assert.deepEqual(analizar(mal)[1].avisos, ['6 puntos no se reparten en grupos de 5: sobran 1'])
+})
+
+test('Modo tejer: pasos por punto y por grupo', () => {
+  const lanas = [{ id: 'r', nombre: 'rosa' }]
+  const v3 = V([e('pb'), e('aum')], 'fin')
+  assert.deepEqual(pasos(v3, 6, 'punto').length, 12)
+  assert.deepEqual(pasos(v3, 6, 'punto').slice(0, 2), ['1 pb', '1 aum'])
+  assert.deepEqual(pasos(v3, 6, 'grupo'), Array(6).fill('(1 pb, 1 aum)'))
+  const recta = V([e('pb')], 'fin')
+  assert.deepEqual(pasos(recta, 18, 'grupo'), ['18 pb'])
+  // montada a mano, sin «Repetir»: cuenta por los grupos que se leen
+  assert.deepEqual(pasos(V([e('pb'), e('aum'), e('pb'), e('aum')]), 1, 'grupo'), ['(1 pb, 1 aum)', '(1 pb, 1 aum)'])
+  assert.equal(pasos(recta, 18, 'punto').length, 18)
+  const parte = V([e('pa', 12), { grupo: [e('pa'), e('aum', 1, { lana: 'r' })], veces: 6 }])
+  assert.deepEqual(pasos(parte, 1, 'grupo', lanas), ['12 pa', ...Array(6).fill('(1 pa, 1 aum rosa)')])
+  assert.equal(pasos(parte, 1, 'punto', lanas).length, 24)
+  assert.deepEqual(pasos(V([e('pa', 6, { mismo: true })]), 1, 'punto')[0], '1 pa en el mismo punto')
+  // la copia lleva sus veces para el contador
+  const pieza = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pb'), e('aum')], 'fin', 2)] }
+  assert.deepEqual(analizar(pieza)[1].cada.map(c => c.veces), [3, 4])
 })

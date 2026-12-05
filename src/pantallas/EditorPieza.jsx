@@ -15,7 +15,7 @@ const numero = (valor, min, max) => {
   return Number.isInteger(n) && n >= min && n <= max ? n : null
 }
 
-export default function EditorPieza({ proyecto, pieza, editar, volver }) {
+export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) {
   const [sel, setSel] = useState(pieza.vueltas.at(-1)?.id)
   const [hebra, setHebra] = useState('')
   const [lana, setLana] = useState('')
@@ -207,6 +207,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
       <div className="cabecera">
         <input className="titulo" aria-label="Nombre de la pieza" value={pieza.nombre} onChange={e => cambiarPieza(pz => { pz.nombre = e.target.value })} />
         <div className="botones">
+          <button className="principal" onClick={tejer}>Tejer</button>
           <label className="campo corto">Hacer
             <input type="number" min="1" max="99" value={pieza.cantidad}
               onChange={e => { const n = numero(e.target.value, 1, 99); if (n) cambiarPieza(pz => { pz.cantidad = n }) }} />

@@ -5,7 +5,7 @@ import { analizar } from '../patron/vueltas.js'
 
 const nombreTipo = pz => TIPOS_PIEZA.find(t => t.inicio === pz.inicio && (pz.inicio !== 'AM' || t.cierre === pz.cierre))?.nombre
 
-export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, avisar }) {
+export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, tejerPieza, avisar }) {
   const [nota, setNota] = useState('')
 
   function quitarLana(id) {
@@ -49,6 +49,7 @@ export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, avis
                     <strong>{pz.nombre}{pz.cantidad > 1 && ` (x${pz.cantidad})`}</strong>
                     <span>{nombreTipo(pz)} · {vueltas} {vueltas === 1 ? 'vuelta' : 'vueltas'}{avisos > 0 && <b className="aviso"> · ⚠ {avisos}</b>}</span>
                   </button>
+                  <button onClick={() => tejerPieza(pz.id)}>Tejer</button>
                   <button className="peligro" aria-label={`Borrar ${pz.nombre}`}
                     onClick={() => confirm(`¿Borrar la pieza «${pz.nombre}»?`) && editar(c => { c.piezas = c.piezas.filter(x => x.id !== pz.id) })}>✕</button>
                 </li>

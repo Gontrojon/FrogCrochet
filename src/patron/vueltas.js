@@ -127,7 +127,7 @@ export function analizar(pieza, lanas = []) {
       }
       prev = crea1 * veces + extra
       const subidaPunto = extra ? [{ lana: uno[0]?.lana ?? colorDe({}), alto: uno[0]?.alto ?? 2 }] : []
-      cada.push({ total: prev, puntos: [...subidaPunto, ...Array.from({ length: veces }, () => uno).flat()] })
+      cada.push({ total: prev, veces, puntos: [...subidaPunto, ...Array.from({ length: veces }, () => uno).flat()] })
     }
     if (primera) baseSoloCadena = pieza.inicio === 'ovalo' && soloCadena
 
@@ -147,4 +147,24 @@ export function analizar(pieza, lanas = []) {
     filas.push({ id: v.id, desde, hasta: num, total: prev, avisos: [...avisos], texto: `${numeros}: ${cuerpo} (${prev})`, cada })
   }
   return filas
+}
+
+// Modo tejer: lo que se va contando en una vuelta, un texto por pulsación.
+// «punto»: cada punto hecho (un aum o una dism cuentan 1). «grupo»: cada tramo seguido o cada vez de una repetición.
+export function pasos(v, veces, modo, lanas = [], lanaPieza = null) {
+  const nombre = id => lanas.find(l => l.id === id)?.nombre ?? ''
+  const et = e => `${PUNTOS[e.p].abrev}${e.mismo ? ' en el mismo punto' : ''}${HEBRA_TEXTO[e.hebra] ?? ''}${e.lana && e.lana !== lanaPieza ? ' ' + nombre(e.lana) : ''}`
+  const escrito = lista => lista.map(e => (e.grupo ? `(${escrito(e.grupo)}) x${e.veces}` : `${e.n} ${et(e)}`)).join(', ')
+  if (modo === 'grupo') {
+    // Por los grupos que se leen en el texto: «1 pb, 1 aum, 1 pb, 1 aum» montado a mano cuenta como (1 pb, 1 aum) x2
+    const comp = compactar(v.elementos)
+    const tramos = lista => lista.flatMap(e => (e.grupo ? Array(e.veces).fill(`(${escrito(e.grupo)})`) : [`${e.n} ${et(e)}`]))
+    if (veces <= 1) return tramos(comp)
+    const [e] = comp
+    if (comp.length === 1 && !e.grupo && !e.mismo) return [`${e.n * veces} ${et(e)}`]
+    return Array(veces).fill(`(${escrito(comp)})`)
+  }
+  const uno = lista => lista.flatMap(e => (e.grupo ? Array.from({ length: e.veces }, () => uno(e.grupo)).flat() : Array(e.n).fill(`1 ${et(e)}`)))
+  const una = uno(v.elementos)
+  return Array.from({ length: Math.max(0, veces) }, () => una).flat()
 }
