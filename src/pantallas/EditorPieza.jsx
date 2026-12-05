@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PUNTOS, HEBRAS } from '../patron/puntos.js'
-import { analizar } from '../patron/vueltas.js'
+import { analizar, juntarIguales } from '../patron/vueltas.js'
 import { nuevaVuelta, nuevaNota } from '../datos/modelo.js'
 
 // Número de un campo: vacío o fuera de rango no cambia nada
@@ -18,6 +18,10 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   const [marcado, setMarcado] = useState(null) // ruta [i] o [i, j] del punto que tocan las teclas; null = el último
   const historial = useRef([])
   const filas = analizar(pieza, proyecto.lanas)
+  const juntas = juntarIguales(pieza.vueltas)
+  const rangos = juntas.length < pieza.vueltas.length
+    ? analizar({ ...pieza, vueltas: juntas }).filter(f => f.hasta > f.desde && !filas.some(g => g.id === f.id && g.hasta === f.hasta)).map(f => f.texto.split(':')[0])
+    : []
   const idx = pieza.vueltas.findIndex(v => v.id === sel)
   const v = pieza.vueltas[idx]
   const fila = filas[idx]
@@ -130,7 +134,8 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   }
 
   function copiarTexto() {
-    const texto = [`${pieza.nombre}${pieza.cantidad > 1 ? ` (hacer ${pieza.cantidad})` : ''}`, ...filas.map(f => f.texto)].join('\n')
+    const compacto = analizar({ ...pieza, vueltas: juntas }, proyecto.lanas)
+    const texto = [`${pieza.nombre}${pieza.cantidad > 1 ? ` (hacer ${pieza.cantidad})` : ''}`, ...compacto.map(f => f.texto)].join('\n')
     navigator.clipboard?.writeText(texto).catch(() => {})
   }
 
@@ -164,6 +169,16 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
       <div className="editor">
         <section className="panel">
           <div className="fila"><h2>Patrón</h2><button onClick={copiarTexto}>Copiar texto</button></div>
+          {juntas.length < pieza.vueltas.length && (
+            <p className="sugerencia">
+              Hay vueltas iguales seguidas.{' '}
+              <button onClick={() => {
+                const sigue = juntas.some(x => x.id === sel) ? sel : juntas.at(-1).id
+                cambiarPieza(pz => { pz.vueltas = juntarIguales(pz.vueltas) })
+                elegir(sigue)
+              }}>Juntar en {rangos.join(', ')}</button>
+            </p>
+          )}
           <ol className="patron">
             {filas.map(f => (
               <li key={f.id}>
@@ -184,6 +199,9 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
           ) : (
             <>
               <h2>{fila.texto.split(':')[0]} <small>· {fila.total} puntos</small></h2>
+              {pieza.inicio === 'ovalo' && fila.desde === 1 && (
+                <p className="nota">Primera vuelta del óvalo: las cadenetas del principio son la base y no suman. Añade detrás los puntos de alrededor, con los abanicos «en el mismo punto».</p>
+              )}
               {conSubida && fila.desde > 1 && (
                 <div className="botones">
                   <label className="campo corto">Cadenetas de subida

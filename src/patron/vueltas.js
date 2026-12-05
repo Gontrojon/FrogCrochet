@@ -8,6 +8,43 @@ const suma = (lista, f) => lista.reduce((s, e) => s + f(e), 0)
 const usaDe = e => (e.grupo ? e.veces * suma(e.grupo, usaDe) : e.mismo ? 1 : PUNTOS[e.p].usa * e.n)
 const creaDe = e => (e.grupo ? e.veces * suma(e.grupo, creaDe) : PUNTOS[e.p].crea * e.n)
 
+const mismoPunto = (a, b) => !a.grupo && !b.grupo && a.p === b.p && a.n === b.n && !!a.mismo === !!b.mismo
+  && (a.hebra ?? '') === (b.hebra ?? '') && (a.lana ?? null) === (b.lana ?? null)
+
+// Solo para el texto: «1 pb, 1 aum, 1 pb, 1 aum» se escribe «(1 pb, 1 aum) x2». Elige el bloque que más cubre.
+export function compactar(lista) {
+  const out = []
+  let i = 0
+  while (i < lista.length) {
+    let mejor = null
+    for (let L = 2; L * 2 <= lista.length - i; L++) {
+      let k = 1
+      while (i + (k + 1) * L <= lista.length && lista.slice(i + k * L, i + (k + 1) * L).every((e, j) => mismoPunto(e, lista[i + j]))) k++
+      if (k > 1 && (!mejor || L * k > mejor.L * mejor.k)) mejor = { L, k }
+    }
+    if (mejor) {
+      out.push({ grupo: lista.slice(i, i + mejor.L), veces: mejor.k, auto: true })
+      i += mejor.L * mejor.k
+    } else {
+      out.push(lista[i++])
+    }
+  }
+  return out
+}
+
+const claveVuelta = v => ('nota' in v ? null : JSON.stringify([v.elementos, v.repetir, v.subida, !!v.subidaCuenta]))
+
+// Vueltas iguales seguidas pasan a ser una con «copias» (nunca se junta con la primera, que es la base)
+export function juntarIguales(vueltas) {
+  const out = []
+  for (const v of vueltas) {
+    const u = out.at(-1)
+    if (out.length > 1 && claveVuelta(u) && claveVuelta(u) === claveVuelta(v)) out[out.length - 1] = { ...u, copias: u.copias + v.copias }
+    else out.push(v)
+  }
+  return out
+}
+
 // Recorre la pieza y devuelve una fila por vuelta (o nota): números, puntos al acabar, avisos y texto.
 export function analizar(pieza, lanas = []) {
   const nombreLana = id => lanas.find(l => l.id === id)?.nombre ?? ''
@@ -15,6 +52,31 @@ export function analizar(pieza, lanas = []) {
   const filas = []
   let prev = 0
   let num = 0
+  let baseSoloCadena = false
+
+  // El color se escribe solo donde cambia, recorriendo la pieza en orden
+  const colorDe = e => e.lana ?? pieza.lana ?? null
+  const ultimoColor = l => { const u = l.at(-1); return u ? (u.grupo ? ultimoColor(u.grupo) : colorDe(u)) : null }
+  let color = pieza.lana ?? null
+  const punto = (e, verColor) => `${e.n} ${PUNTOS[e.p].abrev}${e.mismo ? ' en el mismo punto' : ''}${HEBRA_TEXTO[e.hebra] ?? ''}${verColor && colorDe(e) ? ' ' + nombreLana(colorDe(e)) : ''}`
+  const texto = lista => lista.map(e => {
+    if (!e.grupo) {
+      const c = colorDe(e)
+      const ver = c !== color
+      color = c
+      return punto(e, ver)
+    }
+    // en una repetición, el primer punto lleva color si cambia respecto a antes o al final de la propia repetición
+    const ciclo = ultimoColor(e.grupo)
+    const dentro = e.grupo.map((g, j) => {
+      const c = colorDe(g)
+      const ver = c !== color || (j === 0 && c !== ciclo)
+      color = c
+      return punto(g, ver)
+    })
+    return `(${dentro.join(', ')}) x${e.veces}`
+  }).join(', ')
+
   for (const v of pieza.vueltas) {
     if ('nota' in v) {
       filas.push({ id: v.id, nota: v.nota, texto: v.nota, avisos: [] })
@@ -23,9 +85,15 @@ export function analizar(pieza, lanas = []) {
     const avisos = new Set()
     if (!v.elementos.length) avisos.add('Vuelta vacía')
     if (v.elementos.some(e => e.grupo && !e.grupo.length)) avisos.add('Hay una repetición vacía')
-    const usa1 = suma(v.elementos, usaDe)
-    const crea1 = suma(v.elementos, creaDe)
     const desde = num + 1
+    const primera = desde === 1
+    const soloCadena = v.elementos.length > 0 && v.elementos.every(e => e.p === 'cad')
+    // Primera vuelta de un óvalo: la cadeneta del principio es la base y no suma; cuentan los puntos tejidos alrededor
+    const base = primera && pieza.inicio === 'ovalo' && !soloCadena
+      ? v.elementos.slice(v.elementos.findIndex(e => e.p !== 'cad'))
+      : v.elementos
+    const usa1 = suma(v.elementos, usaDe)
+    const crea1 = suma(base, creaDe)
     const cerrada = pieza.inicio !== 'plana' && pieza.cierre === 'cerrada'
     // La subida, si cuenta, es el primer punto de la vuelta: ocupa el primer punto de la anterior
     const conSubida = desde > 1 && (pieza.inicio === 'plana' || cerrada) && v.subida > 0
@@ -33,8 +101,8 @@ export function analizar(pieza, lanas = []) {
     let veces = 1
     for (let c = 0; c < v.copias; c++) {
       num++
-      // shortcut: la vuelta que rodea la cadeneta de un óvalo no se comprueba; calcular sus dos lados si se echa de menos
-      const comprobar = num > 1 && !(pieza.inicio === 'ovalo' && num === 2)
+      // shortcut: si el óvalo tiene la cadeneta sola en V1, la V2 (alrededor de ella) no se comprueba
+      const comprobar = num > 1 && !(num === 2 && baseSoloCadena)
       const libres = prev - extra
       if (v.repetir === 'fin') {
         if (!usa1) avisos.add('Para repetir hasta el final hacen falta puntos tejidos sobre la vuelta anterior')
@@ -52,21 +120,21 @@ export function analizar(pieza, lanas = []) {
       }
       prev = crea1 * veces + extra
     }
+    if (primera) baseSoloCadena = pieza.inicio === 'ovalo' && soloCadena
 
-    const el = e => e.grupo
-      ? `(${e.grupo.map(el).join(', ')}) x${e.veces}`
-      : `${e.n} ${PUNTOS[e.p].abrev}${e.mismo ? ' en el mismo punto' : ''}${HEBRA_TEXTO[e.hebra] ?? ''}${e.lana ? ' ' + nombreLana(e.lana) : ''}`
-    const lista = v.elementos.map(el).join(', ')
+    const comp = compactar(v.elementos)
     const solo = v.elementos.length === 1 && !v.elementos[0].grupo && !v.elementos[0].mismo
-    let cuerpo = v.repetir === 'no' ? lista
-      : solo ? el({ ...v.elementos[0], n: v.elementos[0].n * veces })
-      : v.repetir === 'fin' ? lista
-      : `(${lista}) x${veces}`
-    const primera = desde === 1
+    // shortcut: el color de una vuelta repetida entera («hasta el final», «xN») se escribe una vez, sin tener en cuenta el ciclo
+    // Una vuelta entera de bloques iguales se escribe como en su libreta («1 pb, 1 aum (18)»), salvo con abanicos (óvalos)
+    const implicita = comp.length === 1 && comp[0].auto && !comp[0].grupo.some(e => e.mismo)
+    let cuerpo = v.repetir === 'no' ? (implicita ? texto(comp[0].grupo) : texto(comp))
+      : solo ? texto([{ ...v.elementos[0], n: v.elementos[0].n * veces }])
+      : v.repetir === 'fin' ? texto(comp)
+      : `(${texto(comp)}) x${veces}`
     if (primera && pieza.inicio === 'AM') cuerpo = 'AM ' + cuerpo
     const subida = `${v.subida} cd${pieza.inicio === 'plana' ? ' subida' : ''}${extra ? ' (cuenta como 1)' : ''}`
     if (conSubida) cuerpo = pieza.inicio === 'plana' ? `${subida}, ${cuerpo}` : `${subida} → ${cuerpo}`
-    if (cerrada && !(primera && pieza.inicio === 'ovalo')) cuerpo += ' → pd'
+    if (cerrada && !(primera && pieza.inicio === 'ovalo' && soloCadena)) cuerpo += ' → pd'
     const numeros = num > desde ? `${pref}${desde}-${pref}${num}` : `${pref}${desde}`
     filas.push({ id: v.id, desde, hasta: num, total: prev, avisos: [...avisos], texto: `${numeros}: ${cuerpo} (${prev})` })
   }

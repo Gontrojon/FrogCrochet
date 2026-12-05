@@ -78,6 +78,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; }
 .patron button { width: 100%; justify-content: flex-start; text-align: left; border-color: transparent; background: none; font-variant-numeric: tabular-nums; }
 .patron button.sel { background: var(--color-claro); border-color: var(--color); }
 .patron button.es-nota { font-style: italic; color: var(--suave); }
+.sugerencia { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--color-claro); border-radius: 10px; padding: 8px 12px; margin: 0 0 10px; }
 .aviso { color: var(--aviso); font-size: 14px; margin: 0 0 4px 14px; }
 b.aviso { margin: 0; }
 .elementos li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borde); }

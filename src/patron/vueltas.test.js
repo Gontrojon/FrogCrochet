@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { analizar } from './vueltas.js'
+import { analizar, juntarIguales } from './vueltas.js'
 
 let n = 0
 const V = (elementos, repetir = 'no', copias = 1, subida = 1) => ({ id: String(n++), elementos, repetir, copias, subida })
@@ -69,6 +69,43 @@ test('Pieza plana, colores, hebras y repeticiones fijas', () => {
   assert.equal(f[3].texto, 'V4: (1 pb, 1 aum) x3 (9)')
   assert.deepEqual(f[4].avisos, [])
   assert.equal(f[4].total, 12)
+})
+
+test('Navi tal como lo montó ella: texto compacto, color solo al cambiar y vueltas iguales juntas', () => {
+  const lanas = [{ id: 'az', nombre: 'azul' }]
+  const az = { lana: 'az' }
+  const cuerpo = {
+    inicio: 'AM', cierre: 'cerrada', vueltas: [
+      V([e('pb', 6)]), V([e('aum', 6)]), V([e('pb'), e('aum'), e('pb'), e('aum'), e('pb'), e('aum'), e('pb'), e('aum'), e('pb'), e('aum'), e('pb'), e('aum')]),
+      V([e('pb', 18, az)]), V([e('pb', 18, az)]), V([e('pb', 18, az)]), V([e('pb', 18, az)]),
+      V([e('pb', 12, az), e('pb', 2, az), e('dism', 2, az), e('pb', 2, az), e('dism', 2, az)]),
+    ],
+  }
+  const f = analizar(cuerpo, lanas)
+  assert.equal(f[2].texto, 'V3: 1 cd → 1 pb, 1 aum → pd (18)')
+  assert.equal(f[3].texto, 'V4: 1 cd → 18 pb azul → pd (18)')
+  assert.equal(f[4].texto, 'V5: 1 cd → 18 pb → pd (18)')
+  assert.equal(f[7].texto, 'V8: 1 cd → 12 pb, (2 pb, 2 dism) x2 → pd (20)')
+  const junto = analizar({ ...cuerpo, vueltas: juntarIguales(cuerpo.vueltas) }, lanas)
+  assert.equal(junto[3].texto, 'V4-V7: 1 cd → 18 pb azul → pd (18)')
+  assert.equal(junto[4].texto, 'V8: 1 cd → 12 pb, (2 pb, 2 dism) x2 → pd (20)')
+
+  const rayas = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pb', 3, { lana: 'b' }), e('pb', 3, { lana: 'r' }), e('pb', 3, { lana: 'b' }), e('pb', 3, { lana: 'r' })], 'no')] }
+  assert.equal(analizar(rayas, [{ id: 'b', nombre: 'blanco' }, { id: 'r', nombre: 'rosa' }])[1].texto, 'V2: 3 pb blanco, 3 pb rosa (12)')
+})
+
+test('Óvalo con la cadeneta y el abanico en la primera línea, como en su libreta', () => {
+  const ovalo = { inicio: 'ovalo', cierre: 'espiral', vueltas: [
+    V([e('cad', 7), e('pa', 6, { mismo: true }), e('pa', 5), e('pa', 6, { mismo: true }), e('pa', 5)]),
+    V([e('aum', 6), e('pa', 5), e('aum', 6), e('pa', 5)]),
+  ] }
+  const f = analizar(ovalo)
+  assert.equal(f[0].texto, 'V1: 7 cd, (6 pa en el mismo punto, 5 pa) x2 (22)')
+  assert.deepEqual(f[1].avisos, [])
+  assert.equal(f[1].total, 34)
+  // Con abanicos no se omite la repetición de la vuelta entera
+  const ejemplo = { inicio: 'ovalo', cierre: 'espiral', vueltas: [V([e('cad', 13)]), V([e('pa', 12), e('pa', 6, { mismo: true }), e('pa', 12), e('pa', 6, { mismo: true })])] }
+  assert.equal(analizar(ejemplo)[1].texto, 'V2: (12 pa, 6 pa en el mismo punto) x2 (36)')
 })
 
 test('Óvalo: la vuelta alrededor de la cadeneta no da falsos avisos; piña cuenta como 1', () => {
