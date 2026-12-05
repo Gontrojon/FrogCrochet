@@ -60,7 +60,7 @@ export function analizar(pieza, lanas = []) {
     const primera = desde === 1
     const cerrada = pieza.inicio !== 'plana' && pieza.cierre === 'cerrada'
     if (primera && pieza.inicio === 'AM') cuerpo = 'AM ' + cuerpo
-    if (!primera && pieza.inicio === 'plana') cuerpo = `${v.subida} cd subida, ${cuerpo}`
+    if (pieza.inicio === 'plana' && v.subida) cuerpo = primera ? `${cuerpo} + ${v.subida} subida` : `${v.subida} cd subida, ${cuerpo}`
     if (!primera && cerrada) cuerpo = `${v.subida} cd → ${cuerpo}`
     if (cerrada && !(primera && pieza.inicio === 'ovalo')) cuerpo += ' → pd'
     const numeros = num > desde ? `${pref}${desde}-${pref}${num}` : `${pref}${desde}`

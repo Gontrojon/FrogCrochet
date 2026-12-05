@@ -43,8 +43,9 @@ test('Foquita: vueltas iguales seguidas, notas y el error del patrón original',
 
 test('Pieza plana, colores, hebras y repeticiones fijas', () => {
   const lanas = [{ id: 'b', nombre: 'blanco' }, { id: 'r', nombre: 'rosa' }]
-  const plana = { inicio: 'plana', vueltas: [V([e('cad', 5)]), V([e('mpa')], 'fin', 1, 2)] }
-  assert.equal(analizar(plana)[1].texto, 'F2: 2 cd subida, 5 mpa (5)')
+  const plana = { inicio: 'plana', vueltas: [V([e('cad', 5)], 'no', 1, 2), V([e('mpa')], 'fin', 1, 1)] }
+  assert.equal(analizar(plana)[0].texto, 'F1: 5 cd + 2 subida (5)')
+  assert.equal(analizar(plana)[1].texto, 'F2: 1 cd subida, 5 mpa (5)')
 
   const pieza = {
     inicio: 'AM', cierre: 'espiral', vueltas: [

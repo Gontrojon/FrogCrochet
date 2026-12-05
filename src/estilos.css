@@ -87,6 +87,7 @@ b.aviso { margin: 0; }
 .elementos li.grupo.abierta { border-color: var(--color); background: var(--color-claro); }
 .elementos li.grupo .elementos li:last-child { border-bottom: 0; }
 .elementos li.grupo > .fila { justify-content: flex-start; }
+.elementos li { cursor: pointer; }
 .elementos li.activo { box-shadow: inset 4px 0 0 var(--color); padding-left: 10px; background: var(--color-claro); border-radius: 8px; }
 .elementos li.grupo.activo { padding-left: 14px; }
 kbd { font: inherit; font-weight: 700; padding: 0 6px; border: 1px solid var(--borde); border-bottom-width: 2px; border-radius: 6px; background: var(--panel); }

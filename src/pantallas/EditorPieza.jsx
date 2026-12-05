@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PUNTOS, HEBRAS } from '../patron/puntos.js'
 import { analizar } from '../patron/vueltas.js'
 import { nuevaVuelta, nuevaNota } from '../datos/modelo.js'
@@ -15,16 +15,32 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   const [lana, setLana] = useState('')
   const [dentro, setDentro] = useState(false)
   const [aparte, setAparte] = useState(false)
+  const [marcado, setMarcado] = useState(null) // ruta [i] o [i, j] del punto que tocan las teclas; null = el último
+  const historial = useRef([])
   const filas = analizar(pieza, proyecto.lanas)
   const idx = pieza.vueltas.findIndex(v => v.id === sel)
   const v = pieza.vueltas[idx]
   const fila = filas[idx]
   // Los puntos nuevos van dentro de la repetición mientras esté abierta y sea lo último de la vuelta
   const abierta = dentro && !!v?.elementos?.at(-1)?.grupo
-  const elegir = id => { setSel(id); setDentro(false) }
+  const elegir = id => { setSel(id); setDentro(false); setMarcado(null) }
   const conSubida = pieza.inicio === 'plana' || pieza.cierre === 'cerrada'
+  const enRuta = (elementos, [i, j]) => (j === undefined ? elementos?.[i] : elementos?.[i]?.grupo?.[j])
+  const ultimo = abierta ? [v.elementos.length - 1, v.elementos.at(-1).grupo.length - 1] : [(v?.elementos?.length ?? 0) - 1]
+  const activa = marcado && enRuta(v?.elementos, marcado) ? marcado : ultimo
+  const esActiva = ruta => ruta.join() === activa.join()
 
-  const cambiarPieza = fn => editar(c => fn(c.piezas.find(x => x.id === pieza.id)))
+  const cambiarPieza = fn => {
+    historial.current.push(structuredClone(pieza))
+    if (historial.current.length > 200) historial.current.shift()
+    editar(c => fn(c.piezas.find(x => x.id === pieza.id)))
+  }
+  function deshacer() {
+    const antes = historial.current.pop()
+    if (!antes) return
+    editar(c => { const i = c.piezas.findIndex(x => x.id === antes.id); if (i >= 0) c.piezas[i] = antes })
+    setMarcado(null)
+  }
   const cambiarVuelta = fn => cambiarPieza(pz => fn(pz.vueltas.find(x => x.id === sel)))
   const elemento = p => ({ p, n: 1, ...(hebra && { hebra }), ...(lana && { lana }) })
 
@@ -40,19 +56,26 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
       else destino.push(elemento(p))
     })
     setAparte(false)
+    setMarcado(null)
   }
-  // Suma o resta al último punto que se está haciendo (o a las veces de la última repetición); nunca baja de 1
+  // Suma o resta al punto marcado (o a las veces de una repetición); nunca baja de 1
   function ajustar(d) {
     cambiarVuelta(x => {
-      const u = (abierta ? x.elementos.at(-1).grupo : x.elementos).at(-1)
+      const u = enRuta(x.elementos, activa)
       if (u?.grupo) u.veces = Math.min(999, Math.max(1, u.veces + d))
       else if (u) u.n = Math.min(999, Math.max(1, u.n + d))
     })
   }
   useEffect(() => {
     const tecla = ev => {
-      if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest?.('input, textarea, select, [contenteditable]')) return
+      if (ev.altKey || ev.target.closest?.('input, textarea, select, [contenteditable]')) return
       const k = ev.key.toLowerCase()
+      if ((ev.ctrlKey || ev.metaKey) && k === 'z' && !ev.shiftKey) {
+        ev.preventDefault()
+        deshacer()
+        return
+      }
+      if (ev.ctrlKey || ev.metaKey) return
       const d = k === 'a' || k === 'arrowleft' ? -1 : k === 'd' || k === 'arrowright' ? 1 : 0
       if (!d || !v?.elementos?.length) return
       ev.preventDefault()
@@ -76,10 +99,12 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   }
   // Un punto de la vuelta o de una repetición; lista(x) da su lista dentro de la vuelta que se edita
   // (se llama como función, no como <Componente>, para no recrear sus controles en cada cambio)
-  function punto(e, lista, i, activo) {
+  function punto(e, lista, i, ruta) {
     const cambiar = fn => cambiarVuelta(x => fn(lista(x), lista(x)[i]))
+    const activo = esActiva(ruta)
     return (
-      <li key={i} className={activo ? 'activo' : ''} title={activo ? 'A o ← resta · D o → suma' : undefined}>
+      <li key={i} className={activo ? 'activo' : ''} title={activo ? 'A o ← resta · D o → suma' : 'Pulsa para marcarlo'}
+        onClick={ev => { ev.stopPropagation(); setMarcado(ruta) }}>
         <button aria-label="Uno menos" onClick={() => cambiar((l, p) => { if (p.n > 1) p.n--; else l.splice(i, 1) })}>−</button>
         <input className="num" type="number" min="1" max="999" aria-label={`Cantidad de ${PUNTOS[e.p].abrev}`} value={e.n}
           onChange={ev => { const n = numero(ev.target.value, 1, 999); if (n) cambiar((l, p) => { p.n = n }) }} />
@@ -159,9 +184,15 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
           ) : (
             <>
               <h2>{fila.texto.split(':')[0]} <small>· {fila.total} puntos</small></h2>
+              {conSubida && (pieza.inicio === 'plana' || fila.desde > 1) && (
+                <label className="campo corto">Cadenetas de subida (no cuentan como punto)
+                  <input type="number" min="0" max="9" value={v.subida} onChange={e => { const n = numero(e.target.value, 0, 9); if (n !== null) cambiarVuelta(x => { x.subida = n }) }} />
+                </label>
+              )}
               <ul className="elementos">
                 {v.elementos.map((e, i) => e.grupo ? (
-                  <li key={i} className={`grupo ${i === v.elementos.length - 1 ? (abierta ? 'abierta' : 'activo') : ''}`}>
+                  <li key={i} className={`grupo ${abierta && i === v.elementos.length - 1 ? 'abierta' : ''} ${esActiva([i]) ? 'activo' : ''}`}
+                    onClick={() => setMarcado([i])}>
                     <div className="fila">
                       <span>Repetir</span>
                       <input className="num" type="number" min="1" max="999" aria-label="Veces que se repite" value={e.veces}
@@ -171,13 +202,13 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
                     </div>
                     {!e.grupo.length && <p className="nota">Pulsa puntos de la paleta para meterlos en la repetición.</p>}
                     <ul className="elementos">
-                      {e.grupo.map((g, j) => punto(g, x => x.elementos[i].grupo, j, abierta && i === v.elementos.length - 1 && j === e.grupo.length - 1))}
+                      {e.grupo.map((g, j) => punto(g, x => x.elementos[i].grupo, j, [i, j]))}
                     </ul>
                   </li>
-                ) : punto(e, x => x.elementos, i, !abierta && i === v.elementos.length - 1))}
+                ) : punto(e, x => x.elementos, i, [i]))}
               </ul>
 
-              {v.elementos.length > 0 && <p className="nota">Teclas: <kbd>A</kbd> o <kbd>←</kbd> resta y <kbd>D</kbd> o <kbd>→</kbd> suma al punto marcado.</p>}
+              {v.elementos.length > 0 && <p className="nota">Teclas: <kbd>A</kbd> o <kbd>←</kbd> resta y <kbd>D</kbd> o <kbd>→</kbd> suma al punto marcado (pulsa otro para marcarlo). <kbd>Ctrl</kbd>+<kbd>Z</kbd> deshace.</p>}
               <h3>Añadir punto{abierta && ' a la repetición'}</h3>
               <div className="paleta">
                 {Object.entries(PUNTOS).map(([k, p]) => <button key={k} title={p.nombre} onClick={() => poner(k)}>{p.abrev}</button>)}
@@ -219,11 +250,6 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
                 <label className="campo corto">Vueltas iguales seguidas
                   <input type="number" min="1" max="999" value={v.copias} onChange={e => { const n = numero(e.target.value, 1, 999); if (n) cambiarVuelta(x => { x.copias = n }) }} />
                 </label>
-                {conSubida && (
-                  <label className="campo corto">Cadenetas de subida
-                    <input type="number" min="0" max="9" value={v.subida} onChange={e => { const n = numero(e.target.value, 0, 9); if (n !== null) cambiarVuelta(x => { x.subida = n }) }} />
-                  </label>
-                )}
               </div>
             </>
           )}

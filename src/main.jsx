@@ -55,7 +55,7 @@ function App() {
       </header>
       {aviso && <div className="aviso-global" role="alert">{aviso} <button onClick={() => setAviso('')}>Cerrar</button></div>}
       {pieza ? (
-        <EditorPieza proyecto={proyecto} pieza={pieza} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({ proyecto: proyecto.id })} />
+        <EditorPieza key={pieza.id} proyecto={proyecto} pieza={pieza} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({ proyecto: proyecto.id })} />
       ) : proyecto ? (
         <Proyecto proyecto={proyecto} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({})}
           abrirPieza={id => setVista({ proyecto: proyecto.id, pieza: id })} avisar={setAviso} />
