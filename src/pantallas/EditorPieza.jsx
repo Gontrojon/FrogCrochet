@@ -6,6 +6,9 @@ import { nuevaVuelta, nuevaNota } from '../datos/modelo.js'
 // El 3D (Three.js) se carga solo al abrir una pieza, así la lista de proyectos va rápida
 const Visor = lazy(() => import('../vista3d/Visor.jsx'))
 
+// Preferencia de la vista 3D, para todas las piezas (no va en el proyecto)
+const leerPunta = () => { try { return localStorage.getItem('puntaRedonda') !== 'no' } catch { return true } }
+
 // Número de un campo: vacío o fuera de rango no cambia nada
 const numero = (valor, min, max) => {
   const n = Number(valor)
@@ -19,6 +22,8 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   const [dentro, setDentro] = useState(false)
   const [aparte, setAparte] = useState(false)
   const [grande, setGrande] = useState(false)
+  const [punta, setPunta] = useState(leerPunta)
+  const cambiarPunta = si => { setPunta(si); try { localStorage.setItem('puntaRedonda', si ? 'si' : 'no') } catch { /* solo no se recuerda */ } }
   const [marcado, setMarcado] = useState(null) // ruta [i] o [i, j] del punto que tocan las teclas; null = el último
   const historial = useRef([])
   const futuro = useRef([])
@@ -180,9 +185,14 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   }
 
   const vista3d = (
-    <Suspense fallback={<p className="vacio">Cargando la vista 3D…</p>}>
-      <Visor pieza={pieza} filas={filas} lanas={proyecto.lanas} sel={sel} elegir={elegir} />
-    </Suspense>
+    <>
+      {pieza.inicio === 'AM' && (
+        <label className="opcion"><input type="checkbox" checked={punta} onChange={e => cambiarPunta(e.target.checked)} /> Punta del anillo mágico redondeada</label>
+      )}
+      <Suspense fallback={<p className="vacio">Cargando la vista 3D…</p>}>
+        <Visor pieza={pieza} filas={filas} lanas={proyecto.lanas} sel={sel} elegir={elegir} redondear={punta} />
+      </Suspense>
+    </>
   )
 
   function copiarTexto() {

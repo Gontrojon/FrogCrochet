@@ -24,6 +24,18 @@ test('Bolita: un anillo por vuelta (las copias cuentan), crece, sube y se cierra
   assert.ok(anillos.at(-1).r < 1.5, 'acaba cerrada')
 })
 
+test('Punta redondeada: curva del centro a la V1, sin líneas de más', () => {
+  const ala = { inicio: 'AM', cierre: 'cerrada', vueltas: [V([e('pb', 4)]), V([e('pb'), e('aum')], 'fin')] }
+  const filas = analizar(ala)
+  const pico = perfil(ala, filas).anillos
+  const curva = perfil(ala, filas, { redondear: true }).anillos
+  assert.equal(curva.length, pico.length + 5)
+  assert.ok(curva.every((a, i) => i === 0 || (a.y >= curva[i - 1].y && a.r >= curva[i - 1].r)))
+  // cerca del centro es más ancha que el pico (más redonda)
+  assert.ok(curva[1].r / curva[1].y > pico[1].r / pico[1].y)
+  assert.equal(malla(ala, filas, [], null, { redondear: true }).lineas.length, 2)
+})
+
 test('Malla: colores por punto y vuelta de cada triángulo', () => {
   const lanas = [{ id: 'b', color: '#ffffff' }, { id: 'r', color: '#ff0000' }]
   const rayas = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6, { lana: 'b' })]), V([e('pb', 3, { lana: 'b' }), e('pb', 3, { lana: 'r' })])] }

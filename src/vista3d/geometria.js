@@ -19,7 +19,7 @@ function cadenaBase(pieza) {
 const altoDe = puntos => (puntos.length ? puntos.reduce((s, p) => s + p.alto, 0) / puntos.length : 1)
 
 // Perfil: una lista de anillos { id, n, r, y, puntos }. El primero es el centro (o la cadeneta del óvalo).
-export function perfil(pieza, filas) {
+export function perfil(pieza, filas, { redondear = false } = {}) {
   let vueltas = filas.filter(f => f.cada).flatMap(f => f.cada.map(c => ({ id: f.id, ...c })))
   const plana = pieza.inicio === 'plana'
   let recto = 0
@@ -55,6 +55,21 @@ export function perfil(pieza, filas) {
       anillos[i].y = prev[i][1] / 2 + (prev[i - 1][1] + prev[i + 1][1]) / 4
     }
   }
+  // Punta redondeada: del centro del anillo mágico a la V1 en curva (como queda con el grosor de la lana) en vez de en pico.
+  // Son anillos intermedios de la V1 («sub»): mismo color, sin línea propia.
+  // La punta se ensancha hasta una media esfera del ancho de la V2, así no queda en pico.
+  if (redondear && pieza.inicio === 'AM' && anillos.length > 1) {
+    const R = anillos[Math.min(2, anillos.length - 1)].r
+    const esfera = y => (y < R ? Math.sqrt(R * R - (R - y) ** 2) : 0)
+    for (const a of anillos) a.r = Math.max(a.r, esfera(a.y))
+    const v1 = anillos[1]
+    const arco = []
+    for (let k = 1; k < 6; k++) {
+      const y = v1.y * (k / 6) ** 2
+      arco.push({ ...v1, sub: true, y, r: Math.max(v1.r * Math.sqrt(y / v1.y), esfera(y)) })
+    }
+    anillos.splice(1, 0, ...arco)
+  }
   return { anillos, recto, plana }
 }
 
@@ -83,8 +98,8 @@ const BLANCO = [1, 1, 1]
 
 // Malla por bandas: cada vuelta es una banda entre su anillo y el anterior, con el color de cada uno de sus puntos.
 // Devuelve arrays planos para Three.js, la vuelta de cada triángulo (para el clic) y las líneas de cada vuelta.
-export function malla(pieza, filas, lanas = [], sel = null) {
-  const { anillos, recto, plana } = perfil(pieza, filas)
+export function malla(pieza, filas, lanas = [], sel = null, opciones = {}) {
+  const { anillos, recto, plana } = perfil(pieza, filas, opciones)
   const colorLana = id => hexARgb(lanas.find(l => l.id === id)?.color)
   const maxN = Math.max(6, ...anillos.map(a => a.n))
   const M = Math.min(256, Math.max(48, maxN * 2))
@@ -116,11 +131,12 @@ export function malla(pieza, filas, lanas = [], sel = null) {
       idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3)
       caraVuelta.push(arriba.id, arriba.id)
     }
+    if (arriba.sub) continue
     const linea = []
     for (let k = 0; k <= M; k++) linea.push(...punto(arriba, k / M))
     lineas.push({ id: arriba.id, puntos: linea })
     // La vuelta elegida lleva también la línea de abajo, para que se vea dónde empieza
-    if (arriba.id === sel && abajo.id !== sel) {
+    if (arriba.id === sel && abajo.id !== sel && abajo.id) {
       const bajo = []
       for (let k = 0; k <= M; k++) bajo.push(...punto(abajo, k / M))
       lineas.push({ id: sel, puntos: bajo })

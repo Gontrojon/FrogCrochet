@@ -5,7 +5,7 @@ import { malla } from './geometria.js'
 
 // Vista 3D de una pieza: girar con el botón izquierdo, mover con el derecho, rueda para acercar.
 // Pulsar una vuelta (sin arrastrar) la elige en el patrón.
-export default function Visor({ pieza, filas, lanas, sel, elegir }) {
+export default function Visor({ pieza, filas, lanas, sel, elegir, redondear }) {
   const caja = useRef(null)
   const escena = useRef(null)
   const elegirRef = useRef(elegir)
@@ -72,7 +72,7 @@ export default function Visor({ pieza, filas, lanas, sel, elegir }) {
     const e = escena.current
     e.grupo.traverse(o => { o.geometry?.dispose(); o.material?.dispose() })
     e.grupo.clear()
-    const m = malla(pieza, filas, lanas, sel)
+    const m = malla(pieza, filas, lanas, sel, { redondear })
     if (m.idx.length) {
       const g = new THREE.BufferGeometry()
       g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3))
@@ -96,7 +96,7 @@ export default function Visor({ pieza, filas, lanas, sel, elegir }) {
       }
     }
     e.pintar()
-  }, [pieza, filas, lanas, sel])
+  }, [pieza, filas, lanas, sel, redondear])
 
   return (
     <div className="visor">
