@@ -26,4 +26,6 @@ export const guardar = p => operar('readwrite', s => s.put(p))
 export const borrar = id => operar('readwrite', s => s.delete(id))
 
 // Pide que el navegador no borre los datos si le falta espacio (Firefox pregunta a la persona).
-export const pedirPersistencia = async () => (await navigator.storage?.persist?.()) ?? false
+// Si ya lo tiene concedido no vuelve a preguntar.
+export const tienePersistencia = async () => (await navigator.storage?.persisted?.()) ?? false
+export const pedirPersistencia = async () => (await tienePersistencia()) || ((await navigator.storage?.persist?.()) ?? false)

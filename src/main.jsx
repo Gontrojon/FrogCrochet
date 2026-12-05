@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
 import './estilos.css'
-import { cargarTodos, guardar, borrar, pedirPersistencia } from './datos/almacen.js'
+import { cargarTodos, guardar, borrar, pedirPersistencia, tienePersistencia } from './datos/almacen.js'
 import ListaProyectos from './pantallas/ListaProyectos.jsx'
 import Proyecto from './pantallas/Proyecto.jsx'
 import EditorPieza from './pantallas/EditorPieza.jsx'
@@ -20,6 +20,10 @@ function App() {
   useEffect(() => {
     cargarTodos().then(setProyectos, () => { setProyectos([]); setAviso('No se han podido cargar los proyectos guardados.') })
     pedirPersistencia().then(setPersistente, () => setPersistente(false))
+    // Firefox puede contestar más tarde (al aceptar su aviso): se vuelve a mirar al volver a la página
+    const mirar = () => tienePersistencia().then(setPersistente, () => {})
+    window.addEventListener('focus', mirar)
+    return () => window.removeEventListener('focus', mirar)
   }, [])
   useEffect(() => {
     document.documentElement.dataset.estilo = estilo
