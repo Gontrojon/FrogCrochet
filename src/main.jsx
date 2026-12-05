@@ -8,6 +8,7 @@ import EditorPieza from './pantallas/EditorPieza.jsx'
 import Ayuda from './pantallas/Ayuda.jsx'
 import ModoTejer from './pantallas/ModoTejer.jsx'
 import Montaje from './pantallas/Montaje.jsx'
+import Imprimir from './pantallas/Imprimir.jsx'
 
 const leerEstilo = () => { try { return localStorage.getItem('estilo') || 'rana' } catch { return 'rana' } }
 
@@ -73,7 +74,9 @@ function App() {
       </header>
       <Ayuda abierta={ayuda} cerrar={() => setAyuda(false)} />
       {aviso && <div className="aviso-global" role="alert">{aviso} <button onClick={() => setAviso('')}>Cerrar</button></div>}
-      {proyecto && vista.montaje ? (
+      {proyecto && vista.imprimir ? (
+        <Imprimir proyecto={proyecto} volver={() => setVista({ proyecto: proyecto.id })} />
+      ) : proyecto && vista.montaje ? (
         <Montaje proyecto={proyecto} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({ proyecto: proyecto.id })} />
       ) : pieza && vista.tejer ? (
         <ModoTejer key={pieza.id} proyecto={proyecto} pieza={pieza} volver={() => setVista({ proyecto: proyecto.id })} />
@@ -81,7 +84,7 @@ function App() {
         <EditorPieza tejer={() => setVista({ proyecto: proyecto.id, pieza: pieza.id, tejer: true })} key={pieza.id} proyecto={proyecto} pieza={pieza} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({ proyecto: proyecto.id })} />
       ) : proyecto ? (
         <Proyecto proyecto={proyecto} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({})}
-          abrirPieza={id => setVista({ proyecto: proyecto.id, pieza: id })} tejerPieza={id => setVista({ proyecto: proyecto.id, pieza: id, tejer: true })} montar={() => setVista({ proyecto: proyecto.id, montaje: true })} avisar={setAviso} />
+          abrirPieza={id => setVista({ proyecto: proyecto.id, pieza: id })} tejerPieza={id => setVista({ proyecto: proyecto.id, pieza: id, tejer: true })} montar={() => setVista({ proyecto: proyecto.id, montaje: true })} imprimir={() => setVista({ proyecto: proyecto.id, imprimir: true })} avisar={setAviso} />
       ) : (
         <ListaProyectos proyectos={proyectos} anadir={anadir} quitar={quitar} avisar={setAviso}
           abrir={id => setVista({ proyecto: id })} persistente={persistente} />

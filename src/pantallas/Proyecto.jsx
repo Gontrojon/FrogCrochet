@@ -5,7 +5,7 @@ import { analizar } from '../patron/vueltas.js'
 
 const nombreTipo = pz => TIPOS_PIEZA.find(t => t.inicio === pz.inicio && (pz.inicio !== 'AM' || t.cierre === pz.cierre))?.nombre
 
-export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, tejerPieza, montar, avisar }) {
+export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, tejerPieza, montar, imprimir, avisar }) {
   const [nota, setNota] = useState('')
 
   function quitarLana(id) {
@@ -31,7 +31,10 @@ export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, teje
 
   return (
     <main className="pagina">
-      <button className="volver" onClick={volver}>← Mis amigurumis</button>
+      <div className="fila">
+        <button className="volver" onClick={volver}>← Mis amigurumis</button>
+        <button onClick={imprimir}>Imprimir / PDF</button>
+      </div>
       <input className="titulo" aria-label="Nombre del proyecto" value={p.nombre} onChange={e => editar(c => { c.nombre = e.target.value })} />
 
       <div className="rejilla">
