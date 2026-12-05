@@ -2,6 +2,12 @@ import { PUNTOS } from './puntos.js'
 
 const HEBRA_TEXTO = { trasera: ' (h. trasera)', delantera: ' (h. delantera)' }
 
+const suma = (lista, f) => lista.reduce((s, e) => s + f(e), 0)
+// Puntos de la vuelta anterior que consume un elemento. «mismo»: los n puntos van en un solo punto (abanico);
+// «grupo»: una parte de la vuelta repetida «veces» veces
+const usaDe = e => (e.grupo ? e.veces * suma(e.grupo, usaDe) : e.mismo ? 1 : PUNTOS[e.p].usa * e.n)
+const creaDe = e => (e.grupo ? e.veces * suma(e.grupo, creaDe) : PUNTOS[e.p].crea * e.n)
+
 // Recorre la pieza y devuelve una fila por vuelta (o nota): números, puntos al acabar, avisos y texto.
 export function analizar(pieza, lanas = []) {
   const nombreLana = id => lanas.find(l => l.id === id)?.nombre ?? ''
@@ -16,8 +22,9 @@ export function analizar(pieza, lanas = []) {
     }
     const avisos = new Set()
     if (!v.elementos.length) avisos.add('Vuelta vacía')
-    const usa1 = v.elementos.reduce((s, e) => s + PUNTOS[e.p].usa * e.n, 0)
-    const crea1 = v.elementos.reduce((s, e) => s + PUNTOS[e.p].crea * e.n, 0)
+    if (v.elementos.some(e => e.grupo && !e.grupo.length)) avisos.add('Hay una repetición vacía')
+    const usa1 = suma(v.elementos, usaDe)
+    const crea1 = suma(v.elementos, creaDe)
     const desde = num + 1
     let veces = 1
     for (let c = 0; c < v.copias; c++) {
@@ -41,10 +48,13 @@ export function analizar(pieza, lanas = []) {
       prev = crea1 * veces
     }
 
-    const el = e => `${e.n} ${PUNTOS[e.p].abrev}${HEBRA_TEXTO[e.hebra] ?? ''}${e.lana ? ' ' + nombreLana(e.lana) : ''}`
+    const el = e => e.grupo
+      ? `(${e.grupo.map(el).join(', ')}) x${e.veces}`
+      : `${e.n} ${PUNTOS[e.p].abrev}${e.mismo ? ' en el mismo punto' : ''}${HEBRA_TEXTO[e.hebra] ?? ''}${e.lana ? ' ' + nombreLana(e.lana) : ''}`
     const lista = v.elementos.map(el).join(', ')
+    const solo = v.elementos.length === 1 && !v.elementos[0].grupo && !v.elementos[0].mismo
     let cuerpo = v.repetir === 'no' ? lista
-      : v.elementos.length === 1 ? el({ ...v.elementos[0], n: v.elementos[0].n * veces })
+      : solo ? el({ ...v.elementos[0], n: v.elementos[0].n * veces })
       : v.repetir === 'fin' ? lista
       : `(${lista}) x${veces}`
     const primera = desde === 1

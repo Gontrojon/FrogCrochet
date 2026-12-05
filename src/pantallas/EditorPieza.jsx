@@ -13,10 +13,14 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   const [sel, setSel] = useState(pieza.vueltas.at(-1)?.id)
   const [hebra, setHebra] = useState('')
   const [lana, setLana] = useState('')
+  const [dentro, setDentro] = useState(false)
   const filas = analizar(pieza, proyecto.lanas)
   const idx = pieza.vueltas.findIndex(v => v.id === sel)
   const v = pieza.vueltas[idx]
   const fila = filas[idx]
+  // Los puntos nuevos van dentro de la repetición mientras esté abierta y sea lo último de la vuelta
+  const abierta = dentro && !!v?.elementos?.at(-1)?.grupo
+  const elegir = id => { setSel(id); setDentro(false) }
   const conSubida = pieza.inicio === 'plana' || pieza.cierre === 'cerrada'
 
   const cambiarPieza = fn => editar(c => fn(c.piezas.find(x => x.id === pieza.id)))
@@ -25,14 +29,19 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
 
   function insertar(nueva) {
     cambiarPieza(pz => pz.vueltas.splice(idx + 1, 0, nueva))
-    setSel(nueva.id)
+    elegir(nueva.id)
   }
   function poner(p) {
     cambiarVuelta(x => {
-      const u = x.elementos.at(-1)
-      if (u && u.p === p && (u.hebra ?? '') === hebra && (u.lana ?? '') === lana) u.n++
-      else x.elementos.push(elemento(p))
+      const destino = abierta ? x.elementos.at(-1).grupo : x.elementos
+      const u = destino.at(-1)
+      if (u && !u.grupo && u.p === p && !u.mismo && (u.hebra ?? '') === hebra && (u.lana ?? '') === lana) u.n++
+      else destino.push(elemento(p))
     })
+  }
+  function abrirRepeticion() {
+    cambiarVuelta(x => { x.elementos.push({ grupo: [], veces: 2 }) })
+    setDentro(true)
   }
   function mover(d) {
     cambiarPieza(pz => { const [x] = pz.vueltas.splice(idx, 1); pz.vueltas.splice(idx + d, 0, x) })
@@ -40,8 +49,36 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   function quitarVuelta() {
     const siguiente = pieza.vueltas[idx + 1] ?? pieza.vueltas[idx - 1]
     cambiarPieza(pz => pz.vueltas.splice(idx, 1))
-    setSel(siguiente?.id)
+    elegir(siguiente?.id)
   }
+  // Un punto de la vuelta o de una repetición; lista(x) da su lista dentro de la vuelta que se edita
+  // (se llama como función, no como <Componente>, para no recrear sus controles en cada cambio)
+  function punto(e, lista, i) {
+    const cambiar = fn => cambiarVuelta(x => fn(lista(x), lista(x)[i]))
+    return (
+      <li key={i}>
+        <button aria-label="Uno menos" onClick={() => cambiar((l, p) => { if (p.n > 1) p.n--; else l.splice(i, 1) })}>−</button>
+        <span><b>{e.n}</b> {PUNTOS[e.p].abrev}</span>
+        <button aria-label="Uno más" onClick={() => cambiar((l, p) => { p.n = Math.min(999, p.n + 1) })}>+</button>
+        <select aria-label="Hebra" value={e.hebra ?? ''} onChange={ev => cambiar((l, p) => { if (ev.target.value) p.hebra = ev.target.value; else delete p.hebra })}>
+          <option value="">Normal</option>
+          {Object.entries(HEBRAS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+        </select>
+        <select aria-label="Color" value={e.lana ?? ''} onChange={ev => cambiar((l, p) => { if (ev.target.value) p.lana = ev.target.value; else delete p.lana })}>
+          <option value="">Color de la pieza</option>
+          {proyecto.lanas.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
+        </select>
+        {e.n > 1 && PUNTOS[e.p].usa === 1 && PUNTOS[e.p].crea === 1 && (
+          <label className="opcion">
+            <input type="checkbox" checked={!!e.mismo} onChange={ev => cambiar((l, p) => { if (ev.target.checked) p.mismo = true; else delete p.mismo })} />
+            en el mismo punto
+          </label>
+        )}
+        <button className="peligro" aria-label="Quitar" onClick={() => cambiar(l => { l.splice(i, 1) })}>✕</button>
+      </li>
+    )
+  }
+
   function copiarTexto() {
     const texto = [`${pieza.nombre}${pieza.cantidad > 1 ? ` (hacer ${pieza.cantidad})` : ''}`, ...filas.map(f => f.texto)].join('\n')
     navigator.clipboard?.writeText(texto).catch(() => {})
@@ -80,7 +117,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
           <ol className="patron">
             {filas.map(f => (
               <li key={f.id}>
-                <button className={`${f.id === sel ? 'sel' : ''} ${f.nota !== undefined ? 'es-nota' : ''}`} onClick={() => setSel(f.id)}>{f.texto || '(nota vacía)'}</button>
+                <button className={`${f.id === sel ? 'sel' : ''} ${f.nota !== undefined ? 'es-nota' : ''}`} onClick={() => elegir(f.id)}>{f.texto || '(nota vacía)'}</button>
                 {f.avisos.map(a => <p key={a} className="aviso">⚠ {a}</p>)}
               </li>
             ))}
@@ -98,27 +135,31 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
             <>
               <h2>{fila.texto.split(':')[0]} <small>· {fila.total} puntos</small></h2>
               <ul className="elementos">
-                {v.elementos.map((e, i) => (
-                  <li key={i}>
-                    <button aria-label="Uno menos" onClick={() => cambiarVuelta(x => { if (x.elementos[i].n > 1) x.elementos[i].n--; else x.elementos.splice(i, 1) })}>−</button>
-                    <span><b>{e.n}</b> {PUNTOS[e.p].abrev}</span>
-                    <button aria-label="Uno más" onClick={() => cambiarVuelta(x => { x.elementos[i].n = Math.min(999, x.elementos[i].n + 1) })}>+</button>
-                    <select aria-label="Hebra" value={e.hebra ?? ''} onChange={ev => cambiarVuelta(x => { if (ev.target.value) x.elementos[i].hebra = ev.target.value; else delete x.elementos[i].hebra })}>
-                      <option value="">Normal</option>
-                      {Object.entries(HEBRAS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-                    </select>
-                    <select aria-label="Color" value={e.lana ?? ''} onChange={ev => cambiarVuelta(x => { if (ev.target.value) x.elementos[i].lana = ev.target.value; else delete x.elementos[i].lana })}>
-                      <option value="">Color de la pieza</option>
-                      {proyecto.lanas.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
-                    </select>
-                    <button className="peligro" aria-label="Quitar" onClick={() => cambiarVuelta(x => { x.elementos.splice(i, 1) })}>✕</button>
+                {v.elementos.map((e, i) => e.grupo ? (
+                  <li key={i} className={`grupo ${abierta && i === v.elementos.length - 1 ? 'abierta' : ''}`}>
+                    <div className="fila">
+                      <span>Repetir</span>
+                      <input className="num" type="number" min="1" max="999" aria-label="Veces que se repite" value={e.veces}
+                        onChange={ev => { const n = numero(ev.target.value, 1, 999); if (n) cambiarVuelta(x => { x.elementos[i].veces = n }) }} />
+                      <span>veces:</span>
+                      <button className="peligro" aria-label="Quitar repetición" onClick={() => cambiarVuelta(x => { x.elementos.splice(i, 1) })}>✕</button>
+                    </div>
+                    {!e.grupo.length && <p className="nota">Pulsa puntos de la paleta para meterlos en la repetición.</p>}
+                    <ul className="elementos">
+                      {e.grupo.map((g, j) => punto(g, x => x.elementos[i].grupo, j))}
+                    </ul>
                   </li>
-                ))}
+                ) : punto(e, x => x.elementos, i))}
               </ul>
 
-              <h3>Añadir punto</h3>
+              <h3>Añadir punto{abierta && ' a la repetición'}</h3>
               <div className="paleta">
                 {Object.entries(PUNTOS).map(([k, p]) => <button key={k} title={p.nombre} onClick={() => poner(k)}>{p.abrev}</button>)}
+              </div>
+              <div className="botones">
+                {abierta
+                  ? <button className="principal" onClick={() => setDentro(false)}>Cerrar repetición )</button>
+                  : <button onClick={abrirRepeticion}>( Repetir una parte</button>}
               </div>
               <div className="botones">
                 <label className="campo">Hebra
@@ -135,7 +176,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
                 </label>
               </div>
 
-              <h3>Repetir</h3>
+              <h3>Repetir toda la vuelta</h3>
               <div className="botones">
                 <label className="opcion"><input type="radio" checked={v.repetir === 'no'} onChange={() => cambiarVuelta(x => { x.repetir = 'no' })} /> Una vez</label>
                 <label className="opcion"><input type="radio" checked={v.repetir === 'fin'} onChange={() => cambiarVuelta(x => { x.repetir = 'fin' })} /> Hasta el final de la vuelta</label>

@@ -13,7 +13,9 @@ export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, avis
       c.lanas = c.lanas.filter(l => l.id !== id)
       for (const pz of c.piezas) {
         if (pz.lana === id) pz.lana = null
-        for (const v of pz.vueltas) for (const e of v.elementos ?? []) if (e.lana === id) delete e.lana
+        for (const v of pz.vueltas) {
+          for (const e of (v.elementos ?? []).flatMap(e => e.grupo ?? [e])) if (e.lana === id) delete e.lana
+        }
       }
     })
   }

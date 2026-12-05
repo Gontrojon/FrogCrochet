@@ -34,6 +34,7 @@ export const nuevaNotaProyecto = texto => ({ id: nuevoId(), fecha: new Date().to
 export function renovarIds(p) {
   const mapa = new Map(p.lanas.map(l => [l.id, nuevoId()]))
   const lana = id => mapa.get(id) ?? null
+  const conLana = ({ lana: l, ...e }) => (l && lana(l) ? { ...e, lana: lana(l) } : e)
   return {
     ...p,
     id: nuevoId(),
@@ -44,7 +45,7 @@ export function renovarIds(p) {
       lana: pz.lana && lana(pz.lana),
       vueltas: pz.vueltas.map(v => 'nota' in v
         ? { ...v, id: nuevoId() }
-        : { ...v, id: nuevoId(), elementos: v.elementos.map(({ lana: l, ...e }) => (l && lana(l) ? { ...e, lana: lana(l) } : e)) }),
+        : { ...v, id: nuevoId(), elementos: v.elementos.map(e => (e.grupo ? { ...e, grupo: e.grupo.map(conLana) } : conLana(e))) }),
     })),
     notas: p.notas.map(n => ({ ...n, id: nuevoId() })),
   }

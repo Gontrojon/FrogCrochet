@@ -43,6 +43,15 @@ function limpiarProyecto(p) {
   }
 }
 
+// Un punto suelto; las repeticiones no se anidan, así que aquí no se aceptan grupos
+const limpiarPunto = e => ({
+  p: Object.hasOwn(PUNTOS, e?.p) ? e.p : mal(`Punto desconocido: «${String(e?.p).slice(0, 20)}».`),
+  n: entero(e.n, 1, 999),
+  ...(e.hebra != null && { hebra: uno(e.hebra, Object.keys(HEBRAS)) }),
+  ...(e.lana != null && { lana: texto(e.lana, 100) }),
+  ...(e.mismo === true && { mismo: true }),
+})
+
 function limpiarPieza(pz) {
   return {
     id: texto(pz.id, 100),
@@ -55,12 +64,9 @@ function limpiarPieza(pz) {
       ? { id: texto(v.id, 100), nota: texto(v.nota, 2000) }
       : {
           id: texto(v.id, 100),
-          elementos: lista(v.elementos).map(e => ({
-            p: Object.hasOwn(PUNTOS, e.p) ? e.p : mal(`Punto desconocido: «${String(e.p).slice(0, 20)}».`),
-            n: entero(e.n, 1, 999),
-            ...(e.hebra != null && { hebra: uno(e.hebra, Object.keys(HEBRAS)) }),
-            ...(e.lana != null && { lana: texto(e.lana, 100) }),
-          })),
+          elementos: lista(v.elementos).map(e => (e?.grupo
+            ? { grupo: lista(e.grupo).map(limpiarPunto), veces: entero(e.veces, 1, 999) }
+            : limpiarPunto(e))),
           repetir: v.repetir === 'no' || v.repetir === 'fin' ? v.repetir : entero(v.repetir, 1, 999),
           copias: entero(v.copias, 1, 999),
           subida: entero(v.subida, 0, 9),

@@ -65,6 +65,21 @@ test('Óvalo: la vuelta alrededor de la cadeneta no da falsos avisos; piña cuen
   const f = analizar(ovalo)
   assert.equal(f[0].texto, 'V1: 7 cd (7)')
   assert.deepEqual(f[1].avisos, [])
+  const abanico = { inicio: 'ovalo', cierre: 'cerrada', vueltas: [V([e('cad', 7)]), V([e('pa', 6, { mismo: true })]), V([e('aum')], 'fin')] }
+  const fa = analizar(abanico)
+  assert.equal(fa[1].texto, 'V2: 1 cd → 6 pa en el mismo punto → pd (6)')
+  assert.deepEqual([fa[2].total, fa[2].avisos], [12, []])
+  const grupo = (g, veces) => ({ grupo: g, veces })
+  const parte = { inicio: 'ovalo', cierre: 'cerrada', vueltas: [
+    V([e('cad', 13)]), V([e('pa', 12), e('pa', 6, { mismo: true }), e('pa', 12), e('pa', 6, { mismo: true })]),
+    V([e('pa', 12), e('aum', 6), e('pa', 12), e('aum', 6)]),
+    V([e('pa', 12), grupo([e('pa'), e('aum')], 6), e('pa', 12), grupo([e('pa'), e('aum')], 6)]),
+    V([grupo([], 2)]),
+  ] }
+  const fp = analizar(parte)
+  assert.equal(fp[3].texto, 'V4: 1 cd → 12 pa, (1 pa, 1 aum) x6, 12 pa, (1 pa, 1 aum) x6 → pd (60)')
+  assert.deepEqual(fp.slice(0, 4).flatMap(x => x.avisos), [])
+  assert.ok(fp[4].avisos.includes('Hay una repetición vacía'))
   const pina = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pina'), e('pa')], 'fin')] }
   assert.equal(analizar(pina)[1].total, 6)
   const mal = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pb', 4), e('aum')], 'fin')] }
