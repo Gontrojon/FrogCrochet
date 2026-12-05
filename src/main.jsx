@@ -5,6 +5,7 @@ import { cargarTodos, guardar, borrar, pedirPersistencia } from './datos/almacen
 import ListaProyectos from './pantallas/ListaProyectos.jsx'
 import Proyecto from './pantallas/Proyecto.jsx'
 import EditorPieza from './pantallas/EditorPieza.jsx'
+import Ayuda from './pantallas/Ayuda.jsx'
 
 const leerEstilo = () => { try { return localStorage.getItem('estilo') || 'rana' } catch { return 'rana' } }
 
@@ -14,6 +15,7 @@ function App() {
   const [aviso, setAviso] = useState('')
   const [persistente, setPersistente] = useState(true)
   const [estilo, setEstilo] = useState(leerEstilo)
+  const [ayuda, setAyuda] = useState(false)
 
   useEffect(() => {
     cargarTodos().then(setProyectos, () => { setProyectos([]); setAviso('No se han podido cargar los proyectos guardados.') })
@@ -23,6 +25,13 @@ function App() {
     document.documentElement.dataset.estilo = estilo
     try { localStorage.setItem('estilo', estilo) } catch { /* sin almacenamiento: solo no se recuerda */ }
   }, [estilo])
+  useEffect(() => {
+    const tecla = ev => {
+      if (ev.key === '?' && !ev.ctrlKey && !ev.metaKey && !ev.target.closest?.('input, textarea, select, [contenteditable]')) setAyuda(true)
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [])
 
   const fallo = () => setAviso('¡No se ha podido guardar el último cambio! Haz una copia de seguridad antes de cerrar.')
   const anadir = p => { setProyectos(ps => [...ps, p]); guardar(p).catch(fallo) }
@@ -45,6 +54,8 @@ function App() {
     <>
       <header className="barra">
         <button className="marca" onClick={() => setVista({})}>FrogCrochet 🐸</button>
+        <div className="derecha">
+        <button className="atajos" onClick={() => setAyuda(true)}>⌨ Atajos</button>
         <label>Aspecto{' '}
           <select value={estilo} onChange={e => setEstilo(e.target.value)}>
             <option value="rana">Rana</option>
@@ -52,7 +63,9 @@ function App() {
             <option value="malva">Malva</option>
           </select>
         </label>
+        </div>
       </header>
+      <Ayuda abierta={ayuda} cerrar={() => setAyuda(false)} />
       {aviso && <div className="aviso-global" role="alert">{aviso} <button onClick={() => setAviso('')}>Cerrar</button></div>}
       {pieza ? (
         <EditorPieza key={pieza.id} proyecto={proyecto} pieza={pieza} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({ proyecto: proyecto.id })} />

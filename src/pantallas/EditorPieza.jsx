@@ -17,6 +17,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   const [aparte, setAparte] = useState(false)
   const [marcado, setMarcado] = useState(null) // ruta [i] o [i, j] del punto que tocan las teclas; null = el último
   const historial = useRef([])
+  const futuro = useRef([])
   const filas = analizar(pieza, proyecto.lanas)
   const juntas = juntarIguales(pieza.vueltas)
   const rangos = juntas.length < pieza.vueltas.length
@@ -37,14 +38,19 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   const cambiarPieza = fn => {
     historial.current.push(structuredClone(pieza))
     if (historial.current.length > 200) historial.current.shift()
+    futuro.current = []
     editar(c => fn(c.piezas.find(x => x.id === pieza.id)))
   }
-  function deshacer() {
-    const antes = historial.current.pop()
-    if (!antes) return
-    editar(c => { const i = c.piezas.findIndex(x => x.id === antes.id); if (i >= 0) c.piezas[i] = antes })
+  // Deshacer y rehacer: se pasa la pieza de una pila a la otra
+  function viajar(desde, hacia) {
+    const otra = desde.current.pop()
+    if (!otra) return
+    hacia.current.push(structuredClone(pieza))
+    editar(c => { const i = c.piezas.findIndex(x => x.id === otra.id); if (i >= 0) c.piezas[i] = otra })
     setMarcado(null)
   }
+  const deshacer = () => viajar(historial, futuro)
+  const rehacer = () => viajar(futuro, historial)
   const cambiarVuelta = fn => cambiarPieza(pz => fn(pz.vueltas.find(x => x.id === sel)))
   const elemento = p => ({ p, n: 1, ...(hebra && { hebra }), ...(lana && { lana }) })
 
@@ -70,20 +76,56 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
       else if (u) u.n = Math.min(999, Math.max(1, u.n + d))
     })
   }
+  // Cambios en el punto marcado con las teclas
+  const enMarcado = fn => cambiarVuelta(x => { const u = enRuta(x.elementos, activa); if (u && !u.grupo) fn(u) })
+  const cambiarHebra = h => enMarcado(u => { if (u.hebra === h) delete u.hebra; else u.hebra = h })
+  const cambiarMismo = () => enMarcado(u => {
+    if (u.mismo) delete u.mismo
+    else if (u.n > 1 && PUNTOS[u.p].usa === 1 && PUNTOS[u.p].crea === 1) u.mismo = true
+  })
+  function quitarMarcado() {
+    const [i, j] = activa
+    cambiarVuelta(x => { if (j === undefined) x.elementos.splice(i, 1); else x.elementos[i]?.grupo?.splice(j, 1) })
+    setMarcado(null)
+  }
+  function irA(d) {
+    const otra = pieza.vueltas[idx < 0 ? 0 : idx + d]
+    if (otra) elegir(otra.id)
+  }
+
+  // Atajos de teclado (la lista para la ayuda está en Ayuda.jsx)
   useEffect(() => {
     const tecla = ev => {
-      if (ev.altKey || ev.target.closest?.('input, textarea, select, [contenteditable]')) return
+      if (ev.altKey || document.querySelector('dialog[open]') || ev.target.closest?.('input, textarea, select, [contenteditable]')) return
       const k = ev.key.toLowerCase()
-      if ((ev.ctrlKey || ev.metaKey) && k === 'z' && !ev.shiftKey) {
-        ev.preventDefault()
-        deshacer()
-        return
+      // Intro y espacio sobre un botón al que se ha llegado con el tabulador lo pulsan, como siempre
+      if ((k === 'enter' || k === ' ') && ev.target.matches?.('button:focus-visible')) return
+      const enVuelta = v && !('nota' in v)
+      const hayPuntos = enVuelta && v.elementos.length > 0
+      let accion
+      if (ev.ctrlKey || ev.metaKey) {
+        accion = k === 'z' ? (ev.shiftKey ? rehacer : deshacer) : k === 'y' ? rehacer : null
+      } else {
+        const p = Object.keys(PUNTOS).find(c => PUNTOS[c].teclas.includes(k))
+        accion = {
+          w: () => irA(-1), arrowup: () => irA(-1), s: () => irA(1), arrowdown: () => irA(1),
+          enter: () => insertar(nuevaVuelta([elemento('pb')], 'fin')),
+          n: () => insertar(nuevaNota()),
+          ...(enVuelta && {
+            ' ': () => setAparte(a => !a),
+            r: () => (abierta ? setDentro(false) : abrirRepeticion()),
+            ...(p && { [k]: () => poner(p) }),
+          }),
+          ...(hayPuntos && {
+            a: () => ajustar(-1), arrowleft: () => ajustar(-1), d: () => ajustar(1), arrowright: () => ajustar(1),
+            t: () => cambiarHebra('trasera'), f: () => cambiarHebra('delantera'),
+            x: cambiarMismo, delete: quitarMarcado,
+          }),
+        }[k]
       }
-      if (ev.ctrlKey || ev.metaKey) return
-      const d = k === 'a' || k === 'arrowleft' ? -1 : k === 'd' || k === 'arrowright' ? 1 : 0
-      if (!d || !v?.elementos?.length) return
+      if (!accion) return
       ev.preventDefault()
-      ajustar(d)
+      accion()
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
@@ -107,7 +149,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
     const cambiar = fn => cambiarVuelta(x => fn(lista(x), lista(x)[i]))
     const activo = esActiva(ruta)
     return (
-      <li key={i} className={activo ? 'activo' : ''} title={activo ? 'A o ← resta · D o → suma' : 'Pulsa para marcarlo'}
+      <li key={i} className={activo ? 'activo' : ''} title={activo ? undefined : 'Pulsa para marcarlo'}
         onClick={ev => { ev.stopPropagation(); setMarcado(ruta) }}>
         <button aria-label="Uno menos" onClick={() => cambiar((l, p) => { if (p.n > 1) p.n--; else l.splice(i, 1) })}>−</button>
         <input className="num" type="number" min="1" max="999" aria-label={`Cantidad de ${PUNTOS[e.p].abrev}`} value={e.n}
@@ -233,7 +275,6 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
                 ) : punto(e, x => x.elementos, i, [i]))}
               </ul>
 
-              {v.elementos.length > 0 && <p className="nota">Teclas: <kbd>A</kbd> o <kbd>←</kbd> resta y <kbd>D</kbd> o <kbd>→</kbd> suma al punto marcado (pulsa otro para marcarlo). <kbd>Ctrl</kbd>+<kbd>Z</kbd> deshace.</p>}
               <h3>Añadir punto{abierta && ' a la repetición'}</h3>
               <div className="paleta">
                 {Object.entries(PUNTOS).map(([k, p]) => <button key={k} title={p.nombre} onClick={() => poner(k)}>{p.abrev}</button>)}

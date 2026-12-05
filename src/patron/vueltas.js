@@ -126,7 +126,7 @@ export function analizar(pieza, lanas = []) {
     const solo = v.elementos.length === 1 && !v.elementos[0].grupo && !v.elementos[0].mismo
     // shortcut: el color de una vuelta repetida entera («hasta el final», «xN») se escribe una vez, sin tener en cuenta el ciclo
     // Las repeticiones llevan siempre las veces: «(1 pb, 1 aum) x6 (18)»; un bloque ya repetido multiplica sus veces
-    let cuerpo = v.repetir === 'no' || veces === 1 ? texto(comp)
+    let cuerpo = v.repetir === 'no' || veces <= 1 ? texto(comp)
       : solo ? texto([{ ...v.elementos[0], n: v.elementos[0].n * veces }])
       : comp.length === 1 && comp[0].grupo ? texto([{ ...comp[0], veces: comp[0].veces * veces }])
       : `(${texto(comp)}) x${veces}`

@@ -35,6 +35,14 @@ textarea { width: 100%; min-height: 70px; resize: vertical; }
 .barra .marca { background: none; border: 0; color: #fff; font-size: 20px; font-weight: 700; padding: 0; }
 .barra select { color: var(--tinta); }
 .aviso-global { background: #fff3cd; color: #5c3b00; padding: 10px max(3vw, 16px); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.barra .derecha { display: flex; gap: 12px; align-items: center; }
+.barra .atajos { min-height: 34px; padding: 2px 12px; background: transparent; border-color: rgb(255 255 255 / .6); color: #fff; }
+.ayuda { padding: 0; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); color: var(--tinta); width: min(640px, 94vw); max-height: 88vh; }
+.ayuda::backdrop { background: rgb(0 0 0 / .35); }
+.ayuda .dentro { padding: 18px 22px; }
+.ayuda table { border-collapse: collapse; width: 100%; }
+.ayuda td { padding: 5px 8px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+.ayuda td:first-child { white-space: nowrap; width: 9em; }
 .cargando { padding: 40px; text-align: center; }
 
 .pagina { max-width: 1240px; margin: 0 auto; padding: 20px max(3vw, 16px) 48px; }
