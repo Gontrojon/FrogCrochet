@@ -9,6 +9,8 @@ const mal = mensaje => { throw new Error(mensaje) }
 const texto = (v, max) => (typeof v === 'string' && v.length <= max ? v : mal('El archivo tiene datos no válidos.'))
 const entero = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : mal('El archivo tiene números no válidos.'))
 const lista = v => (Array.isArray(v) ? v : mal('El archivo está incompleto.'))
+// Tres números (posición o giro del montaje)
+const tres = (v, max) => (Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) <= max) ? [...v] : mal('El montaje tiene datos no válidos.'))
 const uno = (v, opciones) => (opciones.includes(v) ? v : mal('El archivo tiene datos no válidos.'))
 
 // El archivo viene de fuera: se reconstruye campo a campo, sin copiar nada que no se haya comprobado.
@@ -37,6 +39,13 @@ function limpiarProyecto(p) {
       fecha: texto(n.fecha, 40),
       texto: texto(n.texto, 20000),
       fotos: lista(n.fotos).map(f => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : mal('Hay una foto no válida.'))),
+    })),
+    // Los archivos de antes del montaje no lo traen
+    montaje: (p.montaje == null ? [] : lista(p.montaje)).map(m => ({
+      pieza: texto(m?.pieza, 100),
+      copia: entero(m.copia, 0, 98),
+      pos: tres(m.pos, 1000),
+      rot: tres(m.rot, 360),
     })),
     creado: entero(p.creado, 0, Number.MAX_SAFE_INTEGER),
     modificado: Date.now(),

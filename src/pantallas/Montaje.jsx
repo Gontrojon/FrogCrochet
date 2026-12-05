@@ -1,0 +1,83 @@
+import { lazy, Suspense, useState } from 'react'
+import { colocaciones } from '../vista3d/montaje.js'
+import { leerPref } from '../datos/progreso.js'
+
+const Montaje3D = lazy(() => import('../vista3d/Montaje3D.jsx'))
+
+const PASO = 0.5 // al mover con botones
+const GIRO = 15 // grados al girar con botones
+
+// Botones para mover y girar la pieza elegida: [texto, eje (0 x, 1 y, 2 z), cuánto]
+const MOVER = [['← Izquierda', 0, -PASO], ['Derecha →', 0, PASO], ['↑ Arriba', 1, PASO], ['↓ Abajo', 1, -PASO], ['Hacia delante', 2, PASO], ['Hacia atrás', 2, -PASO]]
+const GIRAR = [['Inclinar adelante', 0, GIRO], ['Inclinar atrás', 0, -GIRO], ['Girar ↺', 1, GIRO], ['Girar ↻', 1, -GIRO], ['Ladear ↶', 2, GIRO], ['Ladear ↷', 2, -GIRO]]
+
+export default function Montaje({ proyecto, editar, volver }) {
+  const redondear = leerPref('puntaRedonda', 'si') !== 'no'
+  const colocadas = colocaciones(proyecto, { redondear })
+  const [sel, setSel] = useState(colocadas[0]?.clave ?? null)
+  const elegida = colocadas.find(c => c.clave === sel)
+
+  // Guarda la posición y el giro de una pieza (la primera vez se apunta en el montaje del proyecto)
+  function cambiar(clave, fn) {
+    const c = colocadas.find(x => x.clave === clave)
+    if (!c) return
+    editar(p => {
+      p.montaje ??= []
+      let m = p.montaje.find(x => x.pieza === c.pieza.id && x.copia === c.copia)
+      if (!m) { m = { pieza: c.pieza.id, copia: c.copia, pos: [...c.pos], rot: [...c.rot] }; p.montaje.push(m) }
+      fn(m)
+      m.pos = m.pos.map(n => Math.max(-1000, Math.min(1000, Math.round(n * 10) / 10)))
+      m.rot = m.rot.map(g => ((Math.round(g) % 360) + 540) % 360 - 180) // entre -180 y 180
+    })
+  }
+  const quitar = clave => {
+    const c = colocadas.find(x => x.clave === clave)
+    editar(p => { p.montaje = (p.montaje ?? []).filter(m => !(m.pieza === c.pieza.id && m.copia === c.copia)) })
+  }
+
+  return (
+    <main className="pagina">
+      <button className="volver" onClick={volver}>← {proyecto.nombre}</button>
+      <h1>Montaje</h1>
+      {!colocadas.length ? <p className="vacio">Todavía no hay piezas.</p> : (
+        <div className="editor montaje">
+          <section className="panel">
+            <h2>Piezas</h2>
+            <p className="nota">Pulsa una pieza (aquí o en el 3D) y arrástrala para moverla. Arrastrando el fondo giras la vista.</p>
+            <ul className="lista">
+              {colocadas.map(c => (
+                <li key={c.clave}>
+                  <button className={`abrir ${c.clave === sel ? 'sel' : ''}`} aria-pressed={c.clave === sel} onClick={() => setSel(c.clave)}>
+                    <strong>{c.nombre}</strong>
+                    <span>{c.guardada ? 'colocada' : 'sin colocar'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {elegida && (
+              <>
+                <h3>Mover «{elegida.nombre}»</h3>
+                <div className="botones">
+                  {MOVER.map(([t, eje, d]) => <button key={t} onClick={() => cambiar(sel, m => { m.pos[eje] += d })}>{t}</button>)}
+                </div>
+                <h3>Girar</h3>
+                <div className="botones">
+                  {GIRAR.map(([t, eje, d]) => <button key={t} onClick={() => cambiar(sel, m => { m.rot[eje] += d })}>{t}</button>)}
+                </div>
+                <div className="botones">
+                  <button className="peligro" disabled={!elegida.guardada} onClick={() => quitar(sel)}>Volver a su sitio</button>
+                </div>
+              </>
+            )}
+          </section>
+          <section className="panel">
+            <Suspense fallback={<p className="vacio">Cargando la vista 3D…</p>}>
+              <Montaje3D proyecto={proyecto} colocadas={colocadas} sel={sel} elegir={setSel} redondear={redondear}
+                soltar={(clave, pos) => cambiar(clave, m => { m.pos = pos })} />
+            </Suspense>
+          </section>
+        </div>
+      )}
+    </main>
+  )
+}

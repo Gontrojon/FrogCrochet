@@ -5,7 +5,7 @@ import { analizar } from '../patron/vueltas.js'
 
 const nombreTipo = pz => TIPOS_PIEZA.find(t => t.inicio === pz.inicio && (pz.inicio !== 'AM' || t.cierre === pz.cierre))?.nombre
 
-export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, tejerPieza, avisar }) {
+export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, tejerPieza, montar, avisar }) {
   const [nota, setNota] = useState('')
 
   function quitarLana(id) {
@@ -36,7 +36,7 @@ export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, teje
 
       <div className="rejilla">
         <section className="panel">
-          <h2>Piezas</h2>
+          <div className="fila"><h2>Piezas</h2>{p.piezas.length > 0 && <button className="principal" onClick={montar}>Montaje</button>}</div>
           {!p.piezas.length && <p className="vacio">Todavía no hay piezas.</p>}
           <ul className="lista">
             {p.piezas.map(pz => {

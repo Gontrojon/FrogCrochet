@@ -30,9 +30,10 @@ export const nuevaLana = () => ({ id: nuevoId(), nombre: 'Lana', color: '#6aa84f
 
 export const nuevaNotaProyecto = texto => ({ id: nuevoId(), fecha: new Date().toLocaleDateString('sv'), texto, fotos: [] })
 
-// Ids nuevos en todo el proyecto (al duplicar o importar), manteniendo qué lana usa cada punto.
+// Ids nuevos en todo el proyecto (al duplicar o importar), manteniendo qué lana usa cada punto y dónde va cada pieza en el montaje.
 export function renovarIds(p) {
   const mapa = new Map(p.lanas.map(l => [l.id, nuevoId()]))
+  const piezas = new Map(p.piezas.map(pz => [pz.id, nuevoId()]))
   const lana = id => mapa.get(id) ?? null
   const conLana = ({ lana: l, ...e }) => (l && lana(l) ? { ...e, lana: lana(l) } : e)
   return {
@@ -41,12 +42,13 @@ export function renovarIds(p) {
     lanas: p.lanas.map(l => ({ ...l, id: mapa.get(l.id) })),
     piezas: p.piezas.map(pz => ({
       ...pz,
-      id: nuevoId(),
+      id: piezas.get(pz.id),
       lana: pz.lana && lana(pz.lana),
       vueltas: pz.vueltas.map(v => 'nota' in v
         ? { ...v, id: nuevoId() }
         : { ...v, id: nuevoId(), elementos: v.elementos.map(e => (e.grupo ? { ...e, grupo: e.grupo.map(conLana) } : conLana(e))) }),
     })),
     notas: p.notas.map(n => ({ ...n, id: nuevoId() })),
+    montaje: (p.montaje ?? []).filter(m => piezas.has(m.pieza)).map(m => ({ ...m, pieza: piezas.get(m.pieza) })),
   }
 }
