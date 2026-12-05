@@ -5,6 +5,7 @@ import { nuevaVuelta, nuevaNota } from '../datos/modelo.js'
 
 // El 3D (Three.js) se carga solo al abrir una pieza, así la lista de proyectos va rápida
 const Visor = lazy(() => import('../vista3d/Visor.jsx'))
+const Forma = lazy(() => import('./Forma.jsx'))
 
 // Preferencia de la vista 3D, para todas las piezas (no va en el proyecto)
 const leerPunta = () => { try { return localStorage.getItem('puntaRedonda') !== 'no' } catch { return true } }
@@ -22,6 +23,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
   const [dentro, setDentro] = useState(false)
   const [aparte, setAparte] = useState(false)
   const [grande, setGrande] = useState(false)
+  const [forma, setForma] = useState(false)
   const [punta, setPunta] = useState(leerPunta)
   const cambiarPunta = si => { setPunta(si); try { localStorage.setItem('puntaRedonda', si ? 'si' : 'no') } catch { /* solo no se recuerda */ } }
   const [marcado, setMarcado] = useState(null) // ruta [i] o [i, j] del punto que tocan las teclas; null = el último
@@ -253,7 +255,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
           </ol>
         </section>
         <section className="panel">
-          <div className="fila"><h2>Vista 3D</h2><button onClick={() => setGrande(true)}>Ver en grande</button></div>
+          <div className="fila"><h2>Vista 3D</h2><div className="botones">{pieza.inicio !== 'plana' && <button onClick={() => setForma(true)}>Forma</button>}<button onClick={() => setGrande(true)}>Ver en grande</button></div></div>
           {vista3d}
         </section>
         </div>
@@ -365,6 +367,14 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
           )}
         </section>
       </div>
+      {forma && (
+        <Ventana cerrar={() => setForma(false)}>
+          <div className="fila"><h2>Forma de {pieza.nombre}</h2><button onClick={() => setForma(false)}>Cerrar</button></div>
+          <Suspense fallback={<p className="vacio">Cargando…</p>}>
+            <Forma pieza={pieza} proyecto={proyecto} cambiarPieza={cambiarPieza} deshacer={deshacer} redondear={punta} />
+          </Suspense>
+        </Ventana>
+      )}
       {grande && (
         <Ventana cerrar={() => setGrande(false)}>
           <div className="fila"><h2>{pieza.nombre}</h2><button onClick={() => setGrande(false)}>Cerrar</button></div>

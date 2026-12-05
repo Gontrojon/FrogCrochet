@@ -1,14 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { analizar, pasos as pasosDe } from '../patron/vueltas.js'
 import { leerProgreso, guardarProgreso, leerPref, guardarPref } from '../datos/progreso.js'
+import { separarCopias } from '../patron/generador.js'
 
 const Visor = lazy(() => import('../vista3d/Visor.jsx'))
-
-// Las vueltas repetidas («V4-V7») se separan: cada una se teje y se cuenta por su lado
-const separarCopias = pieza => ({
-  ...pieza,
-  vueltas: pieza.vueltas.flatMap(v => ('nota' in v ? [v] : Array.from({ length: v.copias }, (_, k) => ({ ...v, copias: 1, id: k ? `${v.id}#${k}` : v.id })))),
-})
 
 export default function ModoTejer({ proyecto, pieza, volver }) {
   const [progreso, setProgreso] = useState(() => leerProgreso(pieza.id, pieza.cantidad))
