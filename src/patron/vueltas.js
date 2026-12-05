@@ -26,26 +26,31 @@ export function analizar(pieza, lanas = []) {
     const usa1 = suma(v.elementos, usaDe)
     const crea1 = suma(v.elementos, creaDe)
     const desde = num + 1
+    const cerrada = pieza.inicio !== 'plana' && pieza.cierre === 'cerrada'
+    // La subida, si cuenta, es el primer punto de la vuelta: ocupa el primer punto de la anterior
+    const conSubida = desde > 1 && (pieza.inicio === 'plana' || cerrada) && v.subida > 0
+    const extra = conSubida && v.subidaCuenta ? 1 : 0
     let veces = 1
     for (let c = 0; c < v.copias; c++) {
       num++
       // shortcut: la vuelta que rodea la cadeneta de un óvalo no se comprueba; calcular sus dos lados si se echa de menos
       const comprobar = num > 1 && !(pieza.inicio === 'ovalo' && num === 2)
+      const libres = prev - extra
       if (v.repetir === 'fin') {
         if (!usa1) avisos.add('Para repetir hasta el final hacen falta puntos tejidos sobre la vuelta anterior')
-        else if (prev % usa1) avisos.add(`${prev} puntos no se reparten en grupos de ${usa1}: sobran ${prev % usa1}`)
-        veces = usa1 ? Math.floor(prev / usa1) : 1
+        else if (libres % usa1) avisos.add(`${libres} puntos no se reparten en grupos de ${usa1}: sobran ${libres % usa1}`)
+        veces = usa1 ? Math.max(0, Math.floor(libres / usa1)) : 1
       } else {
         veces = v.repetir === 'no' ? 1 : v.repetir
       }
-      const usa = usa1 * veces
+      const usa = usa1 * veces + extra
       // con «hasta el final» que no encaja ya hay aviso; no repetirlo con otras palabras
-      if (comprobar && usa !== prev && !(v.repetir === 'fin' && usa1 && prev % usa1)) {
+      if (comprobar && usa !== prev && !(v.repetir === 'fin' && usa1 && libres % usa1)) {
         avisos.add(usa < prev
           ? `Sobran ${prev - usa} puntos: la vuelta anterior tiene ${prev}`
           : `Faltan ${usa - prev} puntos: la vuelta anterior tiene ${prev}`)
       }
-      prev = crea1 * veces
+      prev = crea1 * veces + extra
     }
 
     const el = e => e.grupo
@@ -58,10 +63,9 @@ export function analizar(pieza, lanas = []) {
       : v.repetir === 'fin' ? lista
       : `(${lista}) x${veces}`
     const primera = desde === 1
-    const cerrada = pieza.inicio !== 'plana' && pieza.cierre === 'cerrada'
     if (primera && pieza.inicio === 'AM') cuerpo = 'AM ' + cuerpo
-    if (pieza.inicio === 'plana' && v.subida) cuerpo = primera ? `${cuerpo} + ${v.subida} subida` : `${v.subida} cd subida, ${cuerpo}`
-    if (!primera && cerrada) cuerpo = `${v.subida} cd → ${cuerpo}`
+    const subida = `${v.subida} cd${pieza.inicio === 'plana' ? ' subida' : ''}${extra ? ' (cuenta como 1)' : ''}`
+    if (conSubida) cuerpo = pieza.inicio === 'plana' ? `${subida}, ${cuerpo}` : `${subida} → ${cuerpo}`
     if (cerrada && !(primera && pieza.inicio === 'ovalo')) cuerpo += ' → pd'
     const numeros = num > desde ? `${pref}${desde}-${pref}${num}` : `${pref}${desde}`
     filas.push({ id: v.id, desde, hasta: num, total: prev, avisos: [...avisos], texto: `${numeros}: ${cuerpo} (${prev})` })

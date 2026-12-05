@@ -43,9 +43,19 @@ test('Foquita: vueltas iguales seguidas, notas y el error del patrón original',
 
 test('Pieza plana, colores, hebras y repeticiones fijas', () => {
   const lanas = [{ id: 'b', nombre: 'blanco' }, { id: 'r', nombre: 'rosa' }]
-  const plana = { inicio: 'plana', vueltas: [V([e('cad', 5)], 'no', 1, 2), V([e('mpa')], 'fin', 1, 1)] }
-  assert.equal(analizar(plana)[0].texto, 'F1: 5 cd + 2 subida (5)')
+  const plana = { inicio: 'plana', vueltas: [V([e('cad', 5)]), V([e('mpa')], 'fin', 1, 1)] }
+  assert.equal(analizar(plana)[0].texto, 'F1: 5 cd (5)')
   assert.equal(analizar(plana)[1].texto, 'F2: 1 cd subida, 5 mpa (5)')
+  // Su ejemplo: «5 cd + 2 subida, pm hasta final» con la subida contando como punto → 5 puntos
+  const cuenta = { inicio: 'plana', vueltas: [V([e('cad', 5)]), { ...V([e('mpa')], 'fin', 1, 2), subidaCuenta: true }] }
+  const fc = analizar(cuenta)
+  assert.equal(fc[1].texto, 'F2: 2 cd subida (cuenta como 1), 4 mpa (5)')
+  assert.deepEqual(fc[1].avisos, [])
+  // En redondo cerrado: 3 cd que cuentan + 11 pa sobre 12
+  const redondo = { inicio: 'AM', cierre: 'cerrada', vueltas: [V([e('pb', 6)]), V([e('aum')], 'fin'), { ...V([e('pa', 11)], 'no', 1, 3), subidaCuenta: true }] }
+  const fr = analizar(redondo)
+  assert.equal(fr[2].texto, 'V3: 3 cd (cuenta como 1) → 11 pa → pd (12)')
+  assert.deepEqual(fr[2].avisos, [])
 
   const pieza = {
     inicio: 'AM', cierre: 'espiral', vueltas: [

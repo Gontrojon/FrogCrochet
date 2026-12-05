@@ -184,10 +184,17 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
           ) : (
             <>
               <h2>{fila.texto.split(':')[0]} <small>· {fila.total} puntos</small></h2>
-              {conSubida && (pieza.inicio === 'plana' || fila.desde > 1) && (
-                <label className="campo corto">Cadenetas de subida (no cuentan como punto)
-                  <input type="number" min="0" max="9" value={v.subida} onChange={e => { const n = numero(e.target.value, 0, 9); if (n !== null) cambiarVuelta(x => { x.subida = n }) }} />
-                </label>
+              {conSubida && fila.desde > 1 && (
+                <div className="botones">
+                  <label className="campo corto">Cadenetas de subida
+                    <input type="number" min="0" max="9" value={v.subida} onChange={e => { const n = numero(e.target.value, 0, 9); if (n !== null) cambiarVuelta(x => { x.subida = n }) }} />
+                  </label>
+                  <label className="opcion">
+                    <input type="checkbox" checked={!!v.subidaCuenta} disabled={!v.subida}
+                      onChange={e => cambiarVuelta(x => { if (e.target.checked) x.subidaCuenta = true; else delete x.subidaCuenta })} />
+                    La subida cuenta como 1 punto
+                  </label>
+                </div>
               )}
               <ul className="elementos">
                 {v.elementos.map((e, i) => e.grupo ? (

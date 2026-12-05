@@ -9,7 +9,7 @@ function ejemplo() {
   const pz = nuevaPieza('AM', 'cerrada')
   pz.lana = 'l1'
   pz.vueltas[0].elementos[0].lana = 'l1'
-  pz.vueltas.push({ id: 'g', elementos: [{ grupo: [{ p: 'pb', n: 1, lana: 'l1' }, { p: 'aum', n: 1 }], veces: 6 }], repetir: 'no', copias: 1, subida: 1 })
+  pz.vueltas.push({ id: 'g', elementos: [{ grupo: [{ p: 'pb', n: 1, lana: 'l1' }, { p: 'aum', n: 1 }], veces: 6 }], repetir: 'no', copias: 1, subida: 3, subidaCuenta: true })
   pz.vueltas.push({ id: 'n', nota: 'Rellenar' })
   p.piezas.push(pz)
   p.notas.push({ id: 'x', fecha: '2026-12-05', texto: 'Hola', fotos: ['data:image/jpeg;base64,AAAA'] })
@@ -26,6 +26,7 @@ test('exportar e importar conserva el proyecto con ids nuevos y las lanas enlaza
   assert.equal(q.piezas[0].vueltas[0].elementos[0].lana, q.lanas[0].id)
   assert.equal(q.piezas[0].vueltas[1].elementos[0].grupo[0].lana, q.lanas[0].id)
   assert.equal(q.piezas[0].vueltas[1].elementos[0].veces, 6)
+  assert.equal(q.piezas[0].vueltas[1].subidaCuenta, true)
   assert.equal(q.piezas[0].vueltas[2].nota, 'Rellenar')
   assert.deepEqual(q.notas[0].fotos, p.notas[0].fotos)
 })

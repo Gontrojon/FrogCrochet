@@ -70,6 +70,7 @@ function limpiarPieza(pz) {
           repetir: v.repetir === 'no' || v.repetir === 'fin' ? v.repetir : entero(v.repetir, 1, 999),
           copias: entero(v.copias, 1, 999),
           subida: entero(v.subida, 0, 9),
+          ...(v.subidaCuenta === true && { subidaCuenta: true }),
         })),
   }
 }
