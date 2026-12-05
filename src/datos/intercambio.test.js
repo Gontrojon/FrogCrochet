@@ -14,7 +14,7 @@ function ejemplo() {
   pz.vueltas.push({ id: 'n', nota: 'Rellenar' })
   p.piezas.push(pz)
   p.montaje = [{ pieza: pz.id, copia: 0, pos: [1, 2.5, -3], rot: [0, 90, 15] }, { pieza: 'borrada', copia: 0, pos: [0, 0, 0], rot: [0, 0, 0] }]
-  p.notas.push({ id: 'x', fecha: '2026-12-05', texto: 'Hola', fotos: ['data:image/jpeg;base64,AAAA'] })
+  p.notas.push({ id: 'x', fecha: '2026-12-05', texto: 'Hola', fotos: ['data:image/jpeg;base64,AAAA'], materiales: true })
   return p
 }
 
@@ -34,6 +34,7 @@ test('exportar e importar conserva el proyecto con ids nuevos y las lanas enlaza
   // el montaje sigue a su pieza con el id nuevo; lo de piezas que ya no existen se descarta
   assert.deepEqual(q.montaje, [{ pieza: q.piezas[0].id, copia: 0, pos: [1, 2.5, -3], rot: [0, 90, 15] }])
   assert.deepEqual(q.notas[0].fotos, p.notas[0].fotos)
+  assert.equal(q.notas[0].materiales, true)
 })
 
 test('rechaza archivos dañados, ajenos, de versión nueva o con datos peligrosos', () => {

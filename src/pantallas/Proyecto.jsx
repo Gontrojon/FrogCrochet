@@ -94,6 +94,8 @@ export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, teje
               <li key={n.id}>
                 <div className="fila">
                   <span className="fecha">{new Date(n.fecha + 'T12:00').toLocaleDateString('es-ES')}</span>
+                  <label className="opcion"><input type="checkbox" checked={!!n.materiales}
+                    onChange={e => editar(c => { const x = c.notas.find(y => y.id === n.id); if (e.target.checked) x.materiales = true; else delete x.materiales })} /> De materiales</label>
                   <label className="boton">Añadir fotos
                     <input type="file" accept="image/*" multiple hidden onChange={e => { anadirFotos(n.id, e.target.files); e.target.value = '' }} />
                   </label>

@@ -39,6 +39,7 @@ function limpiarProyecto(p) {
       fecha: texto(n.fecha, 40),
       texto: texto(n.texto, 20000),
       fotos: lista(n.fotos).map(f => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : mal('Hay una foto no válida.'))),
+      ...(n.materiales === true && { materiales: true }),
     })),
     // Los archivos de antes del montaje no lo traen
     montaje: (p.montaje == null ? [] : lista(p.montaje)).map(m => ({

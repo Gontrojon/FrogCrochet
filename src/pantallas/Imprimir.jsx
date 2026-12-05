@@ -7,6 +7,20 @@ import { leerPref } from '../datos/progreso.js'
 const nombreTipo = pz => TIPOS_PIEZA.find(t => t.inicio === pz.inicio && (pz.inicio !== 'AM' || t.cierre === pz.cierre))?.nombre
 const fecha = t => new Date(t).toLocaleDateString('es-ES')
 
+// Los enlaces (http/https) de una nota salen como enlaces, que en el PDF se pueden pulsar
+const conEnlaces = texto => texto.split(/(https?:\/\/[^\s]+)/g).map((trozo, i) => (i % 2 ? <a key={i} href={trozo}>{trozo}</a> : trozo))
+
+function NotaHoja({ n, fotos }) {
+  return (
+    <div className="nota-hoja">
+      <p><strong>{new Date(n.fecha + 'T12:00').toLocaleDateString('es-ES')}</strong> {conEnlaces(n.texto)}</p>
+      {fotos && n.fotos.length > 0 && (
+        <div className="fotos">{n.fotos.map((f, i) => <img key={i} src={f} alt={`Foto ${i + 1} de la nota`} />)}</div>
+      )}
+    </div>
+  )
+}
+
 // Página para imprimir o guardar en PDF (desde el diálogo de imprimir del navegador).
 // Arriba se elige qué sale; eso no se imprime.
 export default function Imprimir({ proyecto: p, volver }) {
@@ -34,6 +48,8 @@ export default function Imprimir({ proyecto: p, volver }) {
   )
   const nombreLana = id => p.lanas.find(l => l.id === id)?.nombre
   const elegidas = p.piezas.filter(pz => piezas.has(pz.id))
+  const notasMateriales = p.notas.filter(n => n.materiales)
+  const otrasNotas = p.notas.filter(n => !n.materiales)
 
   return (
     <main className="pagina">
@@ -75,9 +91,16 @@ export default function Imprimir({ proyecto: p, volver }) {
                 {p.lanas.map(l => <li key={l.id}><span className="muestra" style={{ background: l.color }} /> {l.nombre}</li>)}
               </ul>
             )}
+            {notasMateriales.map(n => <NotaHoja key={n.id} n={n} fotos={partes.fotos} />)}
           </section>
         )}
 
+        {elegidas.length > 0 && (
+          <>
+            <h2>Patrón</h2>
+            <p className="leer-antes">⚠ Leer bien el patrón antes de empezar</p>
+          </>
+        )}
         {elegidas.map(pz => {
           const filas = analizar(pz, p.lanas)
           return (
@@ -109,17 +132,10 @@ export default function Imprimir({ proyecto: p, volver }) {
           )
         })}
 
-        {partes.notas && p.notas.length > 0 && (
+        {partes.notas && otrasNotas.length > 0 && (
           <section>
             <h2>Notas</h2>
-            {p.notas.map(n => (
-              <div key={n.id} className="nota-hoja">
-                <p><strong>{new Date(n.fecha + 'T12:00').toLocaleDateString('es-ES')}</strong> {n.texto}</p>
-                {partes.fotos && n.fotos.length > 0 && (
-                  <div className="fotos">{n.fotos.map((f, i) => <img key={i} src={f} alt={`Foto ${i + 1} de la nota`} />)}</div>
-                )}
-              </div>
-            ))}
+            {otrasNotas.map(n => <NotaHoja key={n.id} n={n} fotos={partes.fotos} />)}
           </section>
         )}
         <p className="pie">FrogCrochet · {fecha(Date.now())}</p>

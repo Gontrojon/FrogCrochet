@@ -164,6 +164,8 @@ button.enorme { min-height: 64px; padding: 6px 26px; font-size: 22px; font-weigh
 .foto-pieza { width: 190px; height: 190px; flex: none; }
 .nota-hoja { break-inside: avoid; margin-bottom: 10px; }
 .hoja .fotos img { height: 150px; }
+.leer-antes { font-size: 22px; font-weight: 800; text-align: center; border: 3px solid #b3261e; color: #b3261e; border-radius: 10px; padding: 10px; margin: 10px 0 6px; }
+.hoja a { color: inherit; word-break: break-all; }
 .pie { margin-top: 24px; color: #888; font-size: 12px; text-align: right; }
 @media print {
   @page { margin: 14mm; }
