@@ -23,7 +23,7 @@ export function compactar(lista) {
       if (k > 1 && (!mejor || L * k > mejor.L * mejor.k)) mejor = { L, k }
     }
     if (mejor) {
-      out.push({ grupo: lista.slice(i, i + mejor.L), veces: mejor.k, auto: true })
+      out.push({ grupo: compactar(lista.slice(i, i + mejor.L)), veces: mejor.k, auto: true })
       i += mejor.L * mejor.k
     } else {
       out.push(lista[i++])
@@ -69,6 +69,7 @@ export function analizar(pieza, lanas = []) {
     // en una repetición, el primer punto lleva color si cambia respecto a antes o al final de la propia repetición
     const ciclo = ultimoColor(e.grupo)
     const dentro = e.grupo.map((g, j) => {
+      if (g.grupo) return texto([g])
       const c = colorDe(g)
       const ver = c !== color || (j === 0 && c !== ciclo)
       color = c
@@ -98,6 +99,12 @@ export function analizar(pieza, lanas = []) {
     // La subida, si cuenta, es el primer punto de la vuelta: ocupa el primer punto de la anterior
     const conSubida = desde > 1 && (pieza.inicio === 'plana' || cerrada) && v.subida > 0
     const extra = conSubida && v.subidaCuenta ? 1 : 0
+    // Para el 3D: los puntos que deja la vuelta, en orden, con su color y su altura
+    const creados = lista => lista.flatMap(e => e.grupo
+      ? Array.from({ length: e.veces }, () => creados(e.grupo)).flat()
+      : Array(PUNTOS[e.p].crea * e.n).fill({ lana: colorDe(e), alto: PUNTOS[e.p].alto }))
+    const uno = creados(base)
+    const cada = []
     let veces = 1
     for (let c = 0; c < v.copias; c++) {
       num++
@@ -119,6 +126,8 @@ export function analizar(pieza, lanas = []) {
           : `Faltan ${usa - prev} puntos: la vuelta anterior tiene ${prev}`)
       }
       prev = crea1 * veces + extra
+      const subidaPunto = extra ? [{ lana: uno[0]?.lana ?? colorDe({}), alto: uno[0]?.alto ?? 2 }] : []
+      cada.push({ total: prev, puntos: [...subidaPunto, ...Array.from({ length: veces }, () => uno).flat()] })
     }
     if (primera) baseSoloCadena = pieza.inicio === 'ovalo' && soloCadena
 
@@ -135,7 +144,7 @@ export function analizar(pieza, lanas = []) {
     if (conSubida) cuerpo = pieza.inicio === 'plana' ? `${subida}, ${cuerpo}` : `${subida} → ${cuerpo}`
     if (cerrada && !(primera && pieza.inicio === 'ovalo' && soloCadena)) cuerpo += ' → pd'
     const numeros = num > desde ? `${pref}${desde}-${pref}${num}` : `${pref}${desde}`
-    filas.push({ id: v.id, desde, hasta: num, total: prev, avisos: [...avisos], texto: `${numeros}: ${cuerpo} (${prev})` })
+    filas.push({ id: v.id, desde, hasta: num, total: prev, avisos: [...avisos], texto: `${numeros}: ${cuerpo} (${prev})`, cada })
   }
   return filas
 }

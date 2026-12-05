@@ -107,6 +107,10 @@ test('Óvalo con la cadeneta y el abanico en la primera línea, como en su libre
   // Con abanicos no se omite la repetición de la vuelta entera
   const ejemplo = { inicio: 'ovalo', cierre: 'espiral', vueltas: [V([e('cad', 13)]), V([e('pa', 12), e('pa', 6, { mismo: true }), e('pa', 12), e('pa', 6, { mismo: true })])] }
   assert.equal(analizar(ejemplo)[1].texto, 'V2: (12 pa, 6 pa en el mismo punto) x2 (36)')
+  // Lo repetido dentro de una repetición también se compacta
+  const pa1aum = [e('pa'), e('aum'), e('pa'), e('aum'), e('pa'), e('aum'), e('pa'), e('aum'), e('pa'), e('aum'), e('pa'), e('aum')]
+  ejemplo.vueltas.push(V([e('aum', 6), e('pa', 12), e('aum', 6), e('pa', 12)]), V([e('pa', 12), ...pa1aum, e('pa', 12), ...pa1aum]))
+  assert.equal(analizar(ejemplo)[3].texto, 'V4: (12 pa, (1 pa, 1 aum) x6) x2 (60)')
 })
 
 test('Óvalo: la vuelta alrededor de la cadeneta no da falsos avisos; piña cuenta como 1', () => {

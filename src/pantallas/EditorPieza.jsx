@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { PUNTOS, HEBRAS } from '../patron/puntos.js'
 import { analizar, juntarIguales } from '../patron/vueltas.js'
 import { nuevaVuelta, nuevaNota } from '../datos/modelo.js'
+
+// El 3D (Three.js) se carga solo al abrir una pieza, así la lista de proyectos va rápida
+const Visor = lazy(() => import('../vista3d/Visor.jsx'))
 
 // Número de un campo: vacío o fuera de rango no cambia nada
 const numero = (valor, min, max) => {
@@ -15,6 +18,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   const [lana, setLana] = useState('')
   const [dentro, setDentro] = useState(false)
   const [aparte, setAparte] = useState(false)
+  const [grande, setGrande] = useState(false)
   const [marcado, setMarcado] = useState(null) // ruta [i] o [i, j] del punto que tocan las teclas; null = el último
   const historial = useRef([])
   const futuro = useRef([])
@@ -175,6 +179,12 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
     )
   }
 
+  const vista3d = (
+    <Suspense fallback={<p className="vacio">Cargando la vista 3D…</p>}>
+      <Visor pieza={pieza} filas={filas} lanas={proyecto.lanas} sel={sel} elegir={elegir} />
+    </Suspense>
+  )
+
   function copiarTexto() {
     const compacto = analizar({ ...pieza, vueltas: juntas }, proyecto.lanas)
     const texto = [`${pieza.nombre}${pieza.cantidad > 1 ? ` (hacer ${pieza.cantidad})` : ''}`, ...compacto.map(f => f.texto)].join('\n')
@@ -209,6 +219,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
       </div>
 
       <div className="editor">
+        <div className="columna">
         <section className="panel">
           <div className="fila"><h2>Patrón</h2><button onClick={copiarTexto}>Copiar texto</button></div>
           {juntas.length < pieza.vueltas.length && (
@@ -230,6 +241,11 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
             ))}
           </ol>
         </section>
+        <section className="panel">
+          <div className="fila"><h2>Vista 3D</h2><button onClick={() => setGrande(true)}>Ver en grande</button></div>
+          {vista3d}
+        </section>
+        </div>
 
         <section className="panel">
           {!v ? <p className="vacio">Añade una vuelta para empezar.</p> : 'nota' in v ? (
@@ -338,6 +354,23 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
           )}
         </section>
       </div>
+      {grande && (
+        <Ventana cerrar={() => setGrande(false)}>
+          <div className="fila"><h2>{pieza.nombre}</h2><button onClick={() => setGrande(false)}>Cerrar</button></div>
+          {vista3d}
+        </Ventana>
+      )}
     </main>
+  )
+}
+
+// Ventana encima de la página; se cierra con Esc, con su botón o pulsando fuera
+function Ventana({ cerrar, children }) {
+  const ref = useRef(null)
+  useEffect(() => { ref.current.showModal() }, [])
+  return (
+    <dialog ref={ref} className="ventana" onClose={cerrar} onClick={e => { if (e.target === ref.current) cerrar() }}>
+      <div className="dentro">{children}</div>
+    </dialog>
   )
 }

@@ -43,6 +43,14 @@ textarea { width: 100%; min-height: 70px; resize: vertical; }
 .ayuda table { border-collapse: collapse; width: 100%; }
 .ayuda td { padding: 5px 8px; border-bottom: 1px solid var(--borde); vertical-align: top; }
 .ayuda td:first-child { white-space: nowrap; width: 9em; }
+.ventana { padding: 0; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); color: var(--tinta); width: 94vw; max-width: 1400px; }
+.ventana::backdrop { background: rgb(0 0 0 / .35); }
+.ventana .dentro { padding: 14px 18px; }
+.columna { display: grid; gap: 16px; align-content: start; }
+.visor { position: relative; }
+.lienzo { height: 340px; border-radius: 10px; background: radial-gradient(circle at 50% 40%, var(--panel), var(--color-claro)); overflow: hidden; touch-action: none; }
+.ventana .lienzo { height: min(78vh, 900px); }
+.visor .centrar { position: absolute; right: 8px; bottom: 8px; min-height: 34px; padding: 2px 12px; }
 .cargando { padding: 40px; text-align: center; }
 
 .pagina { max-width: 1240px; margin: 0 auto; padding: 20px max(3vw, 16px) 48px; }
