@@ -60,6 +60,7 @@ function limpiarPieza(pz) {
     inicio: uno(pz.inicio, ['AM', 'ovalo', 'plana']),
     cierre: uno(pz.cierre, ['espiral', 'cerrada']),
     lana: pz.lana == null ? null : texto(pz.lana, 100),
+    ...(pz.aplastada === true && { aplastada: true }),
     vueltas: lista(pz.vueltas).map(v => (typeof v?.nota === 'string'
       ? { id: texto(v.id, 100), nota: texto(v.nota, 2000) }
       : {

@@ -8,6 +8,7 @@ function ejemplo() {
   p.lanas.push({ id: 'l1', nombre: 'Verde', color: '#5a9e4b' })
   const pz = nuevaPieza('AM', 'cerrada')
   pz.lana = 'l1'
+  pz.aplastada = true
   pz.vueltas[0].elementos[0].lana = 'l1'
   pz.vueltas.push({ id: 'g', elementos: [{ grupo: [{ p: 'pb', n: 1, lana: 'l1' }, { p: 'aum', n: 1 }], veces: 6 }], repetir: 'no', copias: 1, subida: 3, subidaCuenta: true })
   pz.vueltas.push({ id: 'n', nota: 'Rellenar' })
@@ -28,6 +29,7 @@ test('exportar e importar conserva el proyecto con ids nuevos y las lanas enlaza
   assert.equal(q.piezas[0].vueltas[1].elementos[0].veces, 6)
   assert.equal(q.piezas[0].vueltas[1].subidaCuenta, true)
   assert.equal(q.piezas[0].vueltas[2].nota, 'Rellenar')
+  assert.equal(q.piezas[0].aplastada, true)
   assert.deepEqual(q.notas[0].fotos, p.notas[0].fotos)
 })
 

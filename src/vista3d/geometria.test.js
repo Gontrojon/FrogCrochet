@@ -59,3 +59,11 @@ test('Óvalo y pieza plana', () => {
   assert.deepEqual(f.anillos.map(a => a.n), [5, 5, 5, 5, 5])
   assert.ok(malla(plana, analizar(plana)).pos.every(Number.isFinite))
 })
+
+test('Pieza sin relleno: aplastada (más ancha y casi sin grosor)', () => {
+  const filas = analizar(bolita)
+  const ancho = m => { const xs = m.pos.filter((_, i) => i % 3 === 0), zs = m.pos.filter((_, i) => i % 3 === 2); return [Math.max(...xs), Math.max(...zs)] }
+  const [x1, z1] = ancho(malla(bolita, filas))
+  const [x2, z2] = ancho(malla({ ...bolita, aplastada: true }, filas))
+  assert.ok(x2 > x1 * 1.4 && z2 < z1 * 0.25)
+})

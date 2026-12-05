@@ -112,7 +112,8 @@ export function malla(pieza, filas, lanas = [], sel = null, opciones = {}) {
       return [x, a.y, 0]
     }
     const [x, z] = contorno(a.r, recto, t)
-    return [x, a.y, z]
+    // Sin relleno: la pieza queda aplastada, más ancha (media vuelta de contorno) y casi sin grosor
+    return pieza.aplastada ? [x * 1.5, a.y, z * 0.2] : [x, a.y, z]
   }
   for (let i = 1; i < anillos.length; i++) {
     const abajo = anillos[i - 1], arriba = anillos[i]

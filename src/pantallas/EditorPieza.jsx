@@ -228,6 +228,10 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
               {proyecto.lanas.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
             </select>
           </label>
+          {pieza.inicio !== 'plana' && (
+            <label className="opcion"><input type="checkbox" checked={!!pieza.aplastada}
+              onChange={e => cambiarPieza(pz => { if (e.target.checked) pz.aplastada = true; else delete pz.aplastada })} /> Sin relleno (aplastada)</label>
+          )}
         </div>
       </div>
 
