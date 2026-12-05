@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PUNTOS, HEBRAS } from '../patron/puntos.js'
 import { analizar } from '../patron/vueltas.js'
 import { nuevaVuelta, nuevaNota } from '../datos/modelo.js'
@@ -41,6 +41,27 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
     })
     setAparte(false)
   }
+  // Suma o resta al último punto que se está haciendo (o a las veces de la última repetición); nunca baja de 1
+  function ajustar(d) {
+    cambiarVuelta(x => {
+      const u = (abierta ? x.elementos.at(-1).grupo : x.elementos).at(-1)
+      if (u?.grupo) u.veces = Math.min(999, Math.max(1, u.veces + d))
+      else if (u) u.n = Math.min(999, Math.max(1, u.n + d))
+    })
+  }
+  useEffect(() => {
+    const tecla = ev => {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest?.('input, textarea, select, [contenteditable]')) return
+      const k = ev.key.toLowerCase()
+      const d = k === 'a' || k === 'arrowleft' ? -1 : k === 'd' || k === 'arrowright' ? 1 : 0
+      if (!d || !v?.elementos?.length) return
+      ev.preventDefault()
+      ajustar(d)
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  })
+
   function abrirRepeticion() {
     cambiarVuelta(x => { x.elementos.push({ grupo: [], veces: 2 }) })
     setDentro(true)
@@ -55,10 +76,10 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   }
   // Un punto de la vuelta o de una repetición; lista(x) da su lista dentro de la vuelta que se edita
   // (se llama como función, no como <Componente>, para no recrear sus controles en cada cambio)
-  function punto(e, lista, i) {
+  function punto(e, lista, i, activo) {
     const cambiar = fn => cambiarVuelta(x => fn(lista(x), lista(x)[i]))
     return (
-      <li key={i}>
+      <li key={i} className={activo ? 'activo' : ''} title={activo ? 'A o ← resta · D o → suma' : undefined}>
         <button aria-label="Uno menos" onClick={() => cambiar((l, p) => { if (p.n > 1) p.n--; else l.splice(i, 1) })}>−</button>
         <input className="num" type="number" min="1" max="999" aria-label={`Cantidad de ${PUNTOS[e.p].abrev}`} value={e.n}
           onChange={ev => { const n = numero(ev.target.value, 1, 999); if (n) cambiar((l, p) => { p.n = n }) }} />
@@ -140,7 +161,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
               <h2>{fila.texto.split(':')[0]} <small>· {fila.total} puntos</small></h2>
               <ul className="elementos">
                 {v.elementos.map((e, i) => e.grupo ? (
-                  <li key={i} className={`grupo ${abierta && i === v.elementos.length - 1 ? 'abierta' : ''}`}>
+                  <li key={i} className={`grupo ${i === v.elementos.length - 1 ? (abierta ? 'abierta' : 'activo') : ''}`}>
                     <div className="fila">
                       <span>Repetir</span>
                       <input className="num" type="number" min="1" max="999" aria-label="Veces que se repite" value={e.veces}
@@ -150,12 +171,13 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
                     </div>
                     {!e.grupo.length && <p className="nota">Pulsa puntos de la paleta para meterlos en la repetición.</p>}
                     <ul className="elementos">
-                      {e.grupo.map((g, j) => punto(g, x => x.elementos[i].grupo, j))}
+                      {e.grupo.map((g, j) => punto(g, x => x.elementos[i].grupo, j, abierta && i === v.elementos.length - 1 && j === e.grupo.length - 1))}
                     </ul>
                   </li>
-                ) : punto(e, x => x.elementos, i))}
+                ) : punto(e, x => x.elementos, i, !abierta && i === v.elementos.length - 1))}
               </ul>
 
+              {v.elementos.length > 0 && <p className="nota">Teclas: <kbd>A</kbd> o <kbd>←</kbd> resta y <kbd>D</kbd> o <kbd>→</kbd> suma al punto marcado.</p>}
               <h3>Añadir punto{abierta && ' a la repetición'}</h3>
               <div className="paleta">
                 {Object.entries(PUNTOS).map(([k, p]) => <button key={k} title={p.nombre} onClick={() => poner(k)}>{p.abrev}</button>)}
