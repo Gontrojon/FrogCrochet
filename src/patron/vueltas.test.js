@@ -1,0 +1,72 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { analizar } from './vueltas.js'
+
+let n = 0
+const V = (elementos, repetir = 'no', copias = 1, subida = 1) => ({ id: String(n++), elementos, repetir, copias, subida })
+const e = (p, num = 1, extra = {}) => ({ p, n: num, ...extra })
+
+test('Navi, alas 2: vueltas cerradas con aumentos y disminuciones', () => {
+  const pieza = {
+    inicio: 'AM', cierre: 'cerrada', vueltas: [
+      V([e('pb', 4)]), V([e('pb'), e('aum')], 'fin'), V([e('pb'), e('aum')], 'fin'), V([e('pb')], 'fin'),
+      V([e('pb', 2), e('aum')], 'fin'), V([e('pb')], 'fin'), V([e('pb', 2), e('dism')], 'fin'),
+      V([e('pb')], 'fin'), V([e('pb'), e('dism')], 'fin'),
+    ],
+  }
+  const f = analizar(pieza)
+  assert.deepEqual(f.map(x => x.total), [4, 6, 9, 9, 12, 12, 9, 9, 6])
+  assert.deepEqual(f.flatMap(x => x.avisos), [])
+  assert.equal(f[0].texto, 'V1: AM 4 pb → pd (4)')
+  assert.equal(f[1].texto, 'V2: 1 cd → 1 pb, 1 aum → pd (6)')
+})
+
+test('Foquita: vueltas iguales seguidas, notas y el error del patrón original', () => {
+  const pieza = {
+    inicio: 'AM', cierre: 'espiral', vueltas: [
+      V([e('pb', 6)]), V([e('aum')], 'fin'), V([e('pb'), e('aum')], 'fin'), V([e('pb', 2), e('aum')], 'fin'),
+      V([e('pb')], 'fin', 3), { id: 'nota', nota: 'Rellenar' },
+      V([e('pb', 4), e('dism')], 'fin'), V([e('pb', 3), e('dism')], 'fin'), V([e('pb', 2), e('dism')], 'fin'),
+      V([e('pb'), e('dism')], 'fin'), V([e('dism', 6)]),
+    ],
+  }
+  const f = analizar(pieza)
+  assert.equal(f[0].texto, 'V1: AM 6 pb (6)')
+  assert.equal(f[1].texto, 'V2: 6 aum (12)')
+  assert.equal(f[2].texto, 'V3: 1 pb, 1 aum (18)')
+  assert.equal(f[4].texto, 'V5-V7: 24 pb (24)')
+  assert.equal(f[5].texto, 'Rellenar')
+  assert.deepEqual(f.slice(6).map(x => x.total), [20, 16, 12, 8, 6])
+  assert.deepEqual(f.slice(0, -1).flatMap(x => x.avisos), [])
+  assert.deepEqual(f.at(-1).avisos, ['Faltan 4 puntos: la vuelta anterior tiene 8'])
+})
+
+test('Pieza plana, colores, hebras y repeticiones fijas', () => {
+  const lanas = [{ id: 'b', nombre: 'blanco' }, { id: 'r', nombre: 'rosa' }]
+  const plana = { inicio: 'plana', vueltas: [V([e('cad', 5)]), V([e('mpa')], 'fin', 1, 2)] }
+  assert.equal(analizar(plana)[1].texto, 'F2: 2 cd subida, 5 mpa (5)')
+
+  const pieza = {
+    inicio: 'AM', cierre: 'espiral', vueltas: [
+      V([e('pb', 6)]), V([e('pb', 3, { lana: 'b' }), e('pb', 3, { lana: 'r' })]),
+      V([e('pb', 1, { hebra: 'trasera' })], 'fin'), V([e('pb'), e('aum')], 3), V([e('pb', 2), e('aum')], 'fin'),
+    ],
+  }
+  const f = analizar(pieza, lanas)
+  assert.equal(f[1].texto, 'V2: 3 pb blanco, 3 pb rosa (6)')
+  assert.equal(f[2].texto, 'V3: 6 pb (h. trasera) (6)')
+  assert.equal(f[3].texto, 'V4: (1 pb, 1 aum) x3 (9)')
+  assert.deepEqual(f[4].avisos, [])
+  assert.equal(f[4].total, 12)
+})
+
+test('Óvalo: la vuelta alrededor de la cadeneta no da falsos avisos; piña cuenta como 1', () => {
+  const ovalo = { inicio: 'ovalo', cierre: 'cerrada', vueltas: [V([e('cad', 7)]), V([e('pa', 5), e('pa', 6), e('pa', 5)])] }
+  const f = analizar(ovalo)
+  assert.equal(f[0].texto, 'V1: 7 cd (7)')
+  assert.deepEqual(f[1].avisos, [])
+  const pina = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pina'), e('pa')], 'fin')] }
+  assert.equal(analizar(pina)[1].total, 6)
+  const mal = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pb', 4), e('aum')], 'fin')] }
+  assert.deepEqual(analizar(mal)[1].avisos, ['6 puntos no se reparten en grupos de 5: sobran 1'])
+})

@@ -1,0 +1,91 @@
+/* Aspectos para elegir: «rana» (verde), «ovillo» (rosa) y «malva» (lila) */
+:root, :root[data-estilo=rana] {
+  --fondo: #f4f8f3; --panel: #ffffff; --tinta: #17261b; --suave: #56685b; --borde: #d3e2d5;
+  --color: #2f7d3e; --color-claro: #e2f0e4; --acento: #d9466f; --aviso: #a3460a;
+}
+:root[data-estilo=ovillo] {
+  --fondo: #fbf4f6; --panel: #ffffff; --tinta: #2a1820; --suave: #6e5560; --borde: #ecd3dc;
+  --color: #b8456b; --color-claro: #f7e1e9; --acento: #4f7d3a; --aviso: #a3460a;
+}
+:root[data-estilo=malva] {
+  --fondo: #f7f3f9; --panel: #ffffff; --tinta: #261b2b; --suave: #66576d; --borde: #e3d6ea;
+  --color: #84598f; --color-claro: #efe4f3; --acento: #c0607a; --aviso: #a3460a;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+h1, h2, h3 { margin: 0 0 8px; line-height: 1.15; }
+h1 { font-size: 30px; }
+h2 { font-size: 21px; }
+h3 { font-size: 16px; margin-top: 18px; color: var(--suave); }
+small { font-weight: 400; color: var(--suave); }
+button, .boton, select, input, textarea { font: inherit; color: inherit; }
+button, .boton {
+  min-height: 40px; padding: 6px 14px; border: 1px solid var(--borde); border-radius: 10px;
+  background: var(--panel); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+button:hover, .boton:hover { border-color: var(--color); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .boton:focus-within { outline: 3px solid var(--color); outline-offset: 2px; }
+.principal { background: var(--color); border-color: var(--color); color: #fff; }
+.peligro { color: #b3261e; }
+input, select, textarea { min-height: 40px; padding: 6px 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); }
+textarea { width: 100%; min-height: 70px; resize: vertical; }
+
+.barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px max(3vw, 16px); background: var(--color); color: #fff; }
+.barra .marca { background: none; border: 0; color: #fff; font-size: 20px; font-weight: 700; padding: 0; }
+.barra select { color: var(--tinta); }
+.aviso-global { background: #fff3cd; color: #5c3b00; padding: 10px max(3vw, 16px); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.cargando { padding: 40px; text-align: center; }
+
+.pagina { max-width: 1240px; margin: 0 auto; padding: 20px max(3vw, 16px) 48px; }
+.cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px; }
+.fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.volver { display: flex; border: 0; background: none; padding: 0; color: var(--color); font-weight: 600; margin-bottom: 8px; }
+.titulo { font-size: 26px; font-weight: 700; border-color: transparent; background: transparent; padding: 4px 8px; margin: 0 0 8px -8px; width: min(100%, 640px); }
+.titulo:hover { border-color: var(--borde); }
+.vacio, .nota { color: var(--suave); }
+.campo { display: grid; gap: 4px; font-size: 14px; color: var(--suave); }
+.campo input, .campo select { color: var(--tinta); }
+.campo.corto input { width: 7em; }
+.campo-ancho { width: 100%; }
+.opcion { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.num { width: 6em; }
+
+.tarjetas { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 14px; }
+.abrir { display: grid; justify-items: start; text-align: left; width: 100%; border: 0; padding: 4px 0; background: none; }
+.abrir strong { font-size: 18px; }
+.abrir span { color: var(--suave); font-size: 14px; }
+
+.rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+.panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 16px 18px; }
+.ancho { grid-column: 1 / -1; }
+.lista, .lanas, .notas, .patron, .elementos { list-style: none; padding: 0; margin: 0; }
+.lista li { display: flex; gap: 8px; align-items: center; border-bottom: 1px solid var(--borde); padding: 6px 0; }
+.lanas li { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.lanas input[type=color] { width: 48px; padding: 2px; }
+.lanas input:not([type]) { flex: 1; }
+.notas li { border-top: 1px solid var(--borde); padding: 12px 0; margin-top: 12px; }
+.fecha { color: var(--suave); font-size: 14px; }
+.fotos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.fotos figure { margin: 0; position: relative; }
+.fotos img { height: 140px; max-width: 100%; border-radius: 10px; object-fit: cover; display: block; }
+.fotos button { position: absolute; top: 6px; right: 6px; min-height: 32px; padding: 2px 8px; }
+
+.patron li { margin: 2px 0; }
+.patron button { width: 100%; justify-content: flex-start; text-align: left; border-color: transparent; background: none; font-variant-numeric: tabular-nums; }
+.patron button.sel { background: var(--color-claro); border-color: var(--color); }
+.patron button.es-nota { font-style: italic; color: var(--suave); }
+.aviso { color: var(--aviso); font-size: 14px; margin: 0 0 4px 14px; }
+b.aviso { margin: 0; }
+.elementos li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borde); }
+.elementos li > span { min-width: 5em; font-size: 18px; }
+.elementos button { min-width: 40px; justify-content: center; }
+.paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.paleta button { justify-content: center; font-size: 18px; font-weight: 700; min-height: 48px; background: var(--color-claro); }
+
+@media (max-width: 860px) {
+  .rejilla, .editor { grid-template-columns: minmax(0, 1fr); }
+}

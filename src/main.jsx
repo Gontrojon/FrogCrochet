@@ -1,11 +1,69 @@
 import { createRoot } from 'react-dom/client'
+import { useEffect, useState } from 'react'
+import './estilos.css'
+import { cargarTodos, guardar, borrar, pedirPersistencia } from './datos/almacen.js'
+import ListaProyectos from './pantallas/ListaProyectos.jsx'
+import Proyecto from './pantallas/Proyecto.jsx'
+import EditorPieza from './pantallas/EditorPieza.jsx'
+
+const leerEstilo = () => { try { return localStorage.getItem('estilo') || 'rana' } catch { return 'rana' } }
 
 function App() {
+  const [proyectos, setProyectos] = useState(null)
+  const [vista, setVista] = useState({ proyecto: null, pieza: null })
+  const [aviso, setAviso] = useState('')
+  const [persistente, setPersistente] = useState(true)
+  const [estilo, setEstilo] = useState(leerEstilo)
+
+  useEffect(() => {
+    cargarTodos().then(setProyectos, () => { setProyectos([]); setAviso('No se han podido cargar los proyectos guardados.') })
+    pedirPersistencia().then(setPersistente, () => setPersistente(false))
+  }, [])
+  useEffect(() => {
+    document.documentElement.dataset.estilo = estilo
+    try { localStorage.setItem('estilo', estilo) } catch { /* sin almacenamiento: solo no se recuerda */ }
+  }, [estilo])
+
+  const fallo = () => setAviso('¡No se ha podido guardar el último cambio! Haz una copia de seguridad antes de cerrar.')
+  const anadir = p => { setProyectos(ps => [...ps, p]); guardar(p).catch(fallo) }
+  const quitar = id => { setProyectos(ps => ps.filter(p => p.id !== id)); borrar(id).catch(fallo) }
+  // Cambia un proyecto sobre su versión más reciente, así no se pierden cambios hechos mientras se leían fotos.
+  const editar = (id, fn) => setProyectos(ps => ps.map(p => {
+    if (p.id !== id) return p
+    const c = structuredClone(p)
+    fn(c)
+    c.modificado = Date.now()
+    guardar(c).catch(fallo)
+    return c
+  }))
+
+  if (!proyectos) return <p className="cargando">Cargando…</p>
+  const proyecto = proyectos.find(p => p.id === vista.proyecto)
+  const pieza = proyecto?.piezas.find(p => p.id === vista.pieza)
+
   return (
-    <main>
-      <h1>FrogCrochet 🐸</h1>
-      <p>Diseña y teje amigurumis. En construcción.</p>
-    </main>
+    <>
+      <header className="barra">
+        <button className="marca" onClick={() => setVista({})}>FrogCrochet 🐸</button>
+        <label>Aspecto{' '}
+          <select value={estilo} onChange={e => setEstilo(e.target.value)}>
+            <option value="rana">Rana</option>
+            <option value="ovillo">Ovillo</option>
+            <option value="malva">Malva</option>
+          </select>
+        </label>
+      </header>
+      {aviso && <div className="aviso-global" role="alert">{aviso} <button onClick={() => setAviso('')}>Cerrar</button></div>}
+      {pieza ? (
+        <EditorPieza proyecto={proyecto} pieza={pieza} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({ proyecto: proyecto.id })} />
+      ) : proyecto ? (
+        <Proyecto proyecto={proyecto} editar={fn => editar(proyecto.id, fn)} volver={() => setVista({})}
+          abrirPieza={id => setVista({ proyecto: proyecto.id, pieza: id })} avisar={setAviso} />
+      ) : (
+        <ListaProyectos proyectos={proyectos} anadir={anadir} quitar={quitar} avisar={setAviso}
+          abrir={id => setVista({ proyecto: id })} persistente={persistente} />
+      )}
+    </>
   )
 }
 
