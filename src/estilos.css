@@ -81,7 +81,8 @@ textarea { width: 100%; min-height: 70px; resize: vertical; }
 .aviso { color: var(--aviso); font-size: 14px; margin: 0 0 4px 14px; }
 b.aviso { margin: 0; }
 .elementos li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borde); }
-.elementos li > span { min-width: 5em; font-size: 18px; }
+.elementos li > span { min-width: 3.5em; font-size: 18px; font-weight: 700; }
+.elementos li > .num { width: 4.5em; font-size: 18px; text-align: right; }
 .elementos li.grupo { display: block; border: 2px dashed var(--borde); border-radius: 12px; padding: 8px 12px; margin: 8px 0; }
 .elementos li.grupo.abierta { border-color: var(--color); background: var(--color-claro); }
 .elementos li.grupo .elementos li:last-child { border-bottom: 0; }

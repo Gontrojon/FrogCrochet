@@ -14,6 +14,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
   const [hebra, setHebra] = useState('')
   const [lana, setLana] = useState('')
   const [dentro, setDentro] = useState(false)
+  const [aparte, setAparte] = useState(false)
   const filas = analizar(pieza, proyecto.lanas)
   const idx = pieza.vueltas.findIndex(v => v.id === sel)
   const v = pieza.vueltas[idx]
@@ -35,9 +36,10 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
     cambiarVuelta(x => {
       const destino = abierta ? x.elementos.at(-1).grupo : x.elementos
       const u = destino.at(-1)
-      if (u && !u.grupo && u.p === p && !u.mismo && (u.hebra ?? '') === hebra && (u.lana ?? '') === lana) u.n++
+      if (!aparte && u && !u.grupo && u.p === p && !u.mismo && (u.hebra ?? '') === hebra && (u.lana ?? '') === lana) u.n++
       else destino.push(elemento(p))
     })
+    setAparte(false)
   }
   function abrirRepeticion() {
     cambiarVuelta(x => { x.elementos.push({ grupo: [], veces: 2 }) })
@@ -58,7 +60,9 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
     return (
       <li key={i}>
         <button aria-label="Uno menos" onClick={() => cambiar((l, p) => { if (p.n > 1) p.n--; else l.splice(i, 1) })}>−</button>
-        <span><b>{e.n}</b> {PUNTOS[e.p].abrev}</span>
+        <input className="num" type="number" min="1" max="999" aria-label={`Cantidad de ${PUNTOS[e.p].abrev}`} value={e.n}
+          onChange={ev => { const n = numero(ev.target.value, 1, 999); if (n) cambiar((l, p) => { p.n = n }) }} />
+        <span>{PUNTOS[e.p].abrev}</span>
         <button aria-label="Uno más" onClick={() => cambiar((l, p) => { p.n = Math.min(999, p.n + 1) })}>+</button>
         <select aria-label="Hebra" value={e.hebra ?? ''} onChange={ev => cambiar((l, p) => { if (ev.target.value) p.hebra = ev.target.value; else delete p.hebra })}>
           <option value="">Normal</option>
@@ -157,6 +161,9 @@ export default function EditorPieza({ proyecto, pieza, editar, volver }) {
                 {Object.entries(PUNTOS).map(([k, p]) => <button key={k} title={p.nombre} onClick={() => poner(k)}>{p.abrev}</button>)}
               </div>
               <div className="botones">
+                <button className={aparte ? 'principal' : ''} aria-pressed={aparte} onClick={() => setAparte(a => !a)}>
+                  {aparte ? 'El siguiente punto irá aparte' : 'Siguiente punto aparte'}
+                </button>
                 {abierta
                   ? <button className="principal" onClick={() => setDentro(false)}>Cerrar repetición )</button>
                   : <button onClick={abrirRepeticion}>( Repetir una parte</button>}
