@@ -18,7 +18,7 @@ test('Navi, alas 2: vueltas cerradas con aumentos y disminuciones', () => {
   assert.deepEqual(f.map(x => x.total), [4, 6, 9, 9, 12, 12, 9, 9, 6])
   assert.deepEqual(f.flatMap(x => x.avisos), [])
   assert.equal(f[0].texto, 'V1: AM 4 pb → pd (4)')
-  assert.equal(f[1].texto, 'V2: 1 cd → 1 pb, 1 aum → pd (6)')
+  assert.equal(f[1].texto, 'V2: 1 cd → (1 pb, 1 aum) x2 → pd (6)')
 })
 
 test('Foquita: vueltas iguales seguidas, notas y el error del patrón original', () => {
@@ -33,7 +33,7 @@ test('Foquita: vueltas iguales seguidas, notas y el error del patrón original',
   const f = analizar(pieza)
   assert.equal(f[0].texto, 'V1: AM 6 pb (6)')
   assert.equal(f[1].texto, 'V2: 6 aum (12)')
-  assert.equal(f[2].texto, 'V3: 1 pb, 1 aum (18)')
+  assert.equal(f[2].texto, 'V3: (1 pb, 1 aum) x6 (18)')
   assert.equal(f[4].texto, 'V5-V7: 24 pb (24)')
   assert.equal(f[5].texto, 'Rellenar')
   assert.deepEqual(f.slice(6).map(x => x.total), [20, 16, 12, 8, 6])
@@ -68,6 +68,7 @@ test('Pieza plana, colores, hebras y repeticiones fijas', () => {
   assert.equal(f[2].texto, 'V3: 6 pb (h. trasera) (6)')
   assert.equal(f[3].texto, 'V4: (1 pb, 1 aum) x3 (9)')
   assert.deepEqual(f[4].avisos, [])
+  assert.equal(f[4].texto, 'V5: (2 pb, 1 aum) x3 (12)')
   assert.equal(f[4].total, 12)
 })
 
@@ -82,7 +83,7 @@ test('Navi tal como lo montó ella: texto compacto, color solo al cambiar y vuel
     ],
   }
   const f = analizar(cuerpo, lanas)
-  assert.equal(f[2].texto, 'V3: 1 cd → 1 pb, 1 aum → pd (18)')
+  assert.equal(f[2].texto, 'V3: 1 cd → (1 pb, 1 aum) x6 → pd (18)')
   assert.equal(f[3].texto, 'V4: 1 cd → 18 pb azul → pd (18)')
   assert.equal(f[4].texto, 'V5: 1 cd → 18 pb → pd (18)')
   assert.equal(f[7].texto, 'V8: 1 cd → 12 pb, (2 pb, 2 dism) x2 → pd (20)')
@@ -91,7 +92,7 @@ test('Navi tal como lo montó ella: texto compacto, color solo al cambiar y vuel
   assert.equal(junto[4].texto, 'V8: 1 cd → 12 pb, (2 pb, 2 dism) x2 → pd (20)')
 
   const rayas = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pb', 3, { lana: 'b' }), e('pb', 3, { lana: 'r' }), e('pb', 3, { lana: 'b' }), e('pb', 3, { lana: 'r' })], 'no')] }
-  assert.equal(analizar(rayas, [{ id: 'b', nombre: 'blanco' }, { id: 'r', nombre: 'rosa' }])[1].texto, 'V2: 3 pb blanco, 3 pb rosa (12)')
+  assert.equal(analizar(rayas, [{ id: 'b', nombre: 'blanco' }, { id: 'r', nombre: 'rosa' }])[1].texto, 'V2: (3 pb blanco, 3 pb rosa) x2 (12)')
 })
 
 test('Óvalo con la cadeneta y el abanico en la primera línea, como en su libreta', () => {

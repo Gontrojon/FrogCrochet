@@ -125,11 +125,10 @@ export function analizar(pieza, lanas = []) {
     const comp = compactar(v.elementos)
     const solo = v.elementos.length === 1 && !v.elementos[0].grupo && !v.elementos[0].mismo
     // shortcut: el color de una vuelta repetida entera («hasta el final», «xN») se escribe una vez, sin tener en cuenta el ciclo
-    // Una vuelta entera de bloques iguales se escribe como en su libreta («1 pb, 1 aum (18)»), salvo con abanicos (óvalos)
-    const implicita = comp.length === 1 && comp[0].auto && !comp[0].grupo.some(e => e.mismo)
-    let cuerpo = v.repetir === 'no' ? (implicita ? texto(comp[0].grupo) : texto(comp))
+    // Las repeticiones llevan siempre las veces: «(1 pb, 1 aum) x6 (18)»; un bloque ya repetido multiplica sus veces
+    let cuerpo = v.repetir === 'no' || veces === 1 ? texto(comp)
       : solo ? texto([{ ...v.elementos[0], n: v.elementos[0].n * veces }])
-      : v.repetir === 'fin' ? texto(comp)
+      : comp.length === 1 && comp[0].grupo ? texto([{ ...comp[0], veces: comp[0].veces * veces }])
       : `(${texto(comp)}) x${veces}`
     if (primera && pieza.inicio === 'AM') cuerpo = 'AM ' + cuerpo
     const subida = `${v.subida} cd${pieza.inicio === 'plana' ? ' subida' : ''}${extra ? ' (cuenta como 1)' : ''}`
