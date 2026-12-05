@@ -163,6 +163,7 @@ button.enorme { min-height: 64px; padding: 6px 26px; font-size: 22px; font-weigh
 .casilla { width: 13px; height: 13px; border: 1.5px solid #333; border-radius: 2px; display: inline-block; }
 .foto-pieza { width: 190px; height: 190px; flex: none; }
 .nota-hoja { break-inside: avoid; margin-bottom: 10px; }
+.nota-hoja p { white-space: pre-wrap; } /* los saltos de línea de la nota se respetan */
 .hoja .fotos img { height: 150px; }
 .leer-antes { font-size: 22px; font-weight: 800; text-align: center; border: 3px solid #b3261e; color: #b3261e; border-radius: 10px; padding: 10px; margin: 10px 0 6px; }
 .hoja a { color: inherit; word-break: break-all; }
