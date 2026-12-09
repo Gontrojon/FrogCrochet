@@ -2,12 +2,8 @@ name: Publicar en GitHub Pages
 
 on:
   push:
-    branches: [main, escritura-libre]
+    branches: [main]
   workflow_dispatch:
-
-# Rama que se publica como versión de prueba en /FrogCrochet/prueba/ (si existe)
-env:
-  PRUEBA: escritura-libre
 
 permissions:
   contents: read
@@ -19,19 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Un push a la rama de prueba no publica por sí mismo (solo main puede): pide a main que vuelva a publicar
-  avisar-main:
-    if: github.ref != 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - run: gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"
-        env:
-          GH_TOKEN: ${{ github.token }}
-
   build:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       # Acciones fijadas por SHA para que una etiqueta movida no cambie el código que se ejecuta
@@ -43,17 +27,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      # Versión de prueba: la rama, en dist/prueba, guardando sus datos aparte
-      - name: Versión de prueba
-        run: |
-          if git ls-remote --exit-code --heads origin "$PRUEBA" > /dev/null; then
-            git fetch --depth 1 origin "$PRUEBA"
-            git worktree add ../prueba FETCH_HEAD
-            cd ../prueba
-            npm ci
-            npm test
-            VITE_PRUEBA=1 npx vite build --base /FrogCrochet/prueba/ --outDir "$GITHUB_WORKSPACE/dist/prueba"
-          fi
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
