@@ -122,8 +122,8 @@ export function analizar(pieza, lanas = []) {
       // con «hasta el final» que no encaja ya hay aviso; no repetirlo con otras palabras
       if (comprobar && usa !== prev && !(v.repetir === 'fin' && usa1 && libres % usa1)) {
         avisos.add(usa < prev
-          ? `Sobran ${prev - usa} puntos: la vuelta anterior tiene ${prev}`
-          : `Faltan ${usa - prev} puntos: la vuelta anterior tiene ${prev}`)
+          ? `${prev - usa === 1 ? 'Sobra 1 punto' : `Sobran ${prev - usa} puntos`}: la vuelta anterior tiene ${prev}`
+          : `${usa - prev === 1 ? 'Falta 1 punto' : `Faltan ${usa - prev} puntos`}: la vuelta anterior tiene ${prev}`)
       }
       prev = crea1 * veces + extra
       const subidaPunto = extra ? [{ lana: uno[0]?.lana ?? colorDe({}), alto: uno[0]?.alto ?? 2 }] : []

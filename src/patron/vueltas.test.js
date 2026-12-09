@@ -165,3 +165,10 @@ test('Modo tejer: pasos por punto y por grupo', () => {
   const pieza = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pb'), e('aum')], 'fin', 2)] }
   assert.deepEqual(analizar(pieza)[1].cada.map(c => c.veces), [3, 4])
 })
+test('aviso en singular cuando falta o sobra 1 punto', () => {
+  const V = (elementos, repetir = 'no') => ({ id: Math.random().toString(36), elementos, repetir, copias: 1, subida: 0 })
+  const falta = { inicio: 'AM', cierre: 'espiral', vueltas: [V([{ p: 'pb', n: 6 }]), V([{ p: 'pb', n: 7 }])] }
+  const sobra = { inicio: 'AM', cierre: 'espiral', vueltas: [V([{ p: 'pb', n: 6 }]), V([{ p: 'pb', n: 5 }])] }
+  assert.deepEqual(analizar(falta)[1].avisos, ['Falta 1 punto: la vuelta anterior tiene 6'])
+  assert.deepEqual(analizar(sobra)[1].avisos, ['Sobra 1 punto: la vuelta anterior tiene 6'])
+})
