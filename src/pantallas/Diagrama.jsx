@@ -37,7 +37,8 @@ function ovalo(c, u, rx, ry, k, relleno = 'none') {
 function simbolo(s, i) {
   const out = []
   const b = s.b
-  if (s.p === 'pd') return [<circle key={i} cx={b[0]} cy={-b[1]} r={0.13} fill="currentColor" stroke="none" />]
+  // punto deslizado: óvalo relleno, tumbado a lo largo de la vuelta
+  if (s.p === 'pd') return [<g key={i} stroke="none">{ovalo(b, perp(s.arriba ?? [0, 1]), 0.22, 0.13, 'o', 'currentColor')}</g>]
   if (s.p === 'subida') {
     const u = unit(resta(s.b, s.a)), L = Math.hypot(...resta(s.b, s.a))
     for (let k = 0; k < s.n; k++) out.push(ovalo(mas(s.a, u, (L * (k + 0.5)) / s.n), u, Math.min(0.3, L / s.n / 2), 0.13, `${i}-${k}`))
