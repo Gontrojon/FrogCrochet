@@ -98,7 +98,9 @@ function simbolo(s, i) {
   return out
 }
 
-export default function Diagrama({ pieza, filas, lanas = [], sel = null, numero = null, elegir, className = '' }) {
+// onPunto: si se pasa, cada símbolo se puede pulsar (para editarlo); marcado: el símbolo elegido, resaltado
+export default function Diagrama({ pieza, filas, lanas = [], sel = null, numero = null, elegir, onPunto, marcado, className = '' }) {
+  const esMarcado = s => marcado && s.ref && s.ref.id === marcado.id && s.ref.copia === marcado.copia && s.ref.unidad === marcado.unidad
   const d = useMemo(() => diagrama(pieza, filas), [pieza, filas])
   const color = id => tinta(lanas.find(l => l.id === id)?.color)
   const [x0, y0, x1, y1] = d.caja
@@ -122,9 +124,20 @@ export default function Diagrama({ pieza, filas, lanas = [], sel = null, numero 
           <g key={`${v.id}-${v.num}`} className={`vuelta-diagrama${sel ? ' sel' : ''}`} opacity={hay && !sel ? 0.45 : 1}
             strokeWidth={sel ? G * 1.8 : G} strokeLinecap="round" fill="none"
             onClick={elegir ? () => elegir(v.id, v.num) : undefined} style={elegir ? { cursor: 'pointer' } : undefined}>
-            {v.simbolos.map((s, i) => (
-              <g key={i} stroke={color(s.lana)} color={color(s.lana)}>{simbolo(s, i)}</g>
-            ))}
+            {v.simbolos.map((s, i) => {
+              const c = esMarcado(s) ? '#c28a00' : color(s.lana)
+              const pulsable = onPunto && s.ref
+              // zona de pulsar más grande que las rayitas, invisible
+              const centro = s.a ? [(s.a[0] + s.b[0] * 2) / 3, (s.a[1] + s.b[1] * 2) / 3] : s.b
+              return (
+                <g key={i} stroke={c} color={c} strokeWidth={esMarcado(s) ? G * 2.2 : undefined}
+                  onClick={pulsable ? ev => { ev.stopPropagation(); onPunto(s.ref) } : undefined}
+                  style={pulsable ? { cursor: 'pointer' } : undefined}>
+                  {pulsable && <circle cx={centro[0]} cy={-centro[1]} r={0.42} fill="transparent" stroke="none" />}
+                  {simbolo(s, i)}
+                </g>
+              )
+            })}
             <text x={v.etiqueta[0]} y={-v.etiqueta[1]} fontSize={0.6} fill={sel ? '#c28a00' : '#777'} stroke="none" textAnchor="middle" dominantBaseline="middle">{pref}{v.num}</text>
           </g>
         )

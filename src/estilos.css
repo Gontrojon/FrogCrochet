@@ -186,3 +186,10 @@ button.enorme { min-height: 64px; padding: 6px 26px; font-size: 22px; font-weigh
 .diagrama.grande { height: min(74vh, 900px); max-height: none; }
 .diagrama.hoja { max-height: 16cm; border: none; margin-top: 8px; break-inside: avoid; }
 
+
+/* Editar el diagrama */
+.panel-diagrama { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+.menu-diagrama { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; max-height: min(74vh, 900px); overflow: auto; }
+.menu-diagrama h3 { margin-top: 0; }
+.menu-diagrama h4 { margin: 10px 0 4px; font-size: .95em; }
+@media (max-width: 800px) { .panel-diagrama { grid-template-columns: 1fr; } }

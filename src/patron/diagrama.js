@@ -2,28 +2,11 @@
 // Cada punto es un trazo de su base (el punto de la vuelta anterior donde se teje) a su cabeza (en su vuelta).
 // Redondas: anillos hacia fuera, también al disminuir; en espiral, una línea que gira sin cortes.
 // Óvalo: igual, alrededor de la cadeneta base. Plana: filas de ida y vuelta, una encima de otra.
-import { PUNTOS, cdSobreHueco } from './puntos.js'
+import { PUNTOS } from './puntos.js'
 import { contorno } from '../vista3d/geometria.js'
+import { unidadesDe } from './editar.js'
 
 const TAU = Math.PI * 2
-
-// Una vuelta (una copia) en unidades: cada una gasta «usa» puntos de abajo y deja «crea» encima
-function unidades(v, veces) {
-  const lista = v.repetir === 'no' ? v.elementos : Array.from({ length: veces }, () => v.elementos).flat()
-  const out = []
-  const recorrer = l => {
-    for (const e of l) {
-      if (e.grupo) { for (let i = 0; i < e.veces; i++) recorrer(e.grupo); continue }
-      const P = PUNTOS[e.p]
-      // «n puntos en el mismo punto»: todos salen de una sola base
-      if (cdSobreHueco(e)) for (let i = 0; i < e.n; i++) out.push({ e, usa: 1, crea: 1 })
-      else if (e.mismo || e.hueco) out.push({ e, usa: 1, crea: P.crea * e.n })
-      else for (let i = 0; i < e.n; i++) out.push({ e, usa: P.usa, crea: P.crea })
-    }
-  }
-  recorrer(lista)
-  return out
-}
 
 // Media de fracciones de vuelta (0..1) teniendo en cuenta que 0,99 y 0,01 están juntas
 function mediaCirc(fs) {
@@ -50,7 +33,7 @@ export function diagrama(pieza, filas) {
   for (const f of filas) {
     if (!f.cada) continue
     const v = porId.get(f.id)
-    f.cada.forEach((c, k) => vueltas.push({ v, id: f.id, num: f.desde + k, veces: c.veces }))
+    f.cada.forEach((c, k) => vueltas.push({ v, id: f.id, num: f.desde + k, copia: k, veces: c.veces }))
   }
   const res = { plana, espiral, vueltas: [], centro: null, caja: [0, 0, 0, 0] }
   if (!vueltas.length) return res
@@ -84,7 +67,8 @@ export function diagrama(pieza, filas) {
 
   vueltas.forEach((vu, i) => {
     const k = i + 1
-    let us = unidades(vu.v, vu.veces)
+    // cada unidad recuerda su sitio en la vuelta, para poder editarla desde el diagrama
+    let us = unidadesDe(vu.v, vu.veces).map((u, n) => ({ ...u, n }))
     // en el óvalo con la cadeneta en la V1, esa cadeneta no es de la vuelta
     if (vu.sinBase) { const j = us.findIndex(u => u.e.p !== 'cad'); us = j < 0 ? [] : us.slice(j) }
     const conSubida = k > 1 && (plana || cerrada) && vu.v.subida > 0
@@ -105,6 +89,10 @@ export function diagrama(pieza, filas) {
       base = Array.from({ length: usa }, (_, j) => enAnillo(radios[0], (j + 0.5) / usa))
     }
     const P = base?.length ?? 0
+    // Vuelta a medias (se está haciendo): sus puntos ocupan solo la parte de la vuelta anterior que gastan
+    const usadas = us.reduce((s, u) => s + u.usa, 0) + (cuenta ? 1 : 0)
+    const cubre = previas && P && usadas < P ? usadas / P : 1
+    const frac = j => ((j + 0.5) / creados) * cubre
 
     // Cabezas
     let cabezas
@@ -144,15 +132,15 @@ export function diagrama(pieza, filas) {
           for (let c = 0; c < u.crea; c++) prov.push(fs.length ? mediaCirc(fs) : null)
           b += u.usa
         }
-        const dif = prov.map((p, j) => (p == null ? null : p - (j + 0.5) / creados)).filter(d => d != null)
+        const dif = prov.map((p, j) => (p == null ? null : p - frac(j))).filter(d => d != null)
         giro = dif.length ? mediaCirc(dif) : 0
       }
       // Vueltas cerradas: la costura (subida y pd) se queda siempre en el mismo sitio, una encima de otra,
       // como en los diagramas impresos; los puntos se reparten a partir de ella
       if (cerrada) giro = 0
       vu.giro = giro
-      vu.fr = Array.from({ length: creados }, (_, j) => (((j + 0.5) / creados + giro) % 1 + 1) % 1)
-      cabezas = vu.fr.map((fr, j) => enAnillo(radio(k, (j + 0.5) / creados), fr))
+      vu.fr = Array.from({ length: creados }, (_, j) => ((frac(j) + giro) % 1 + 1) % 1)
+      cabezas = vu.fr.map((fr, j) => enAnillo(radio(k, frac(j)), fr))
     }
 
     // Subida: cadenetas al principio de la vuelta
@@ -179,7 +167,7 @@ export function diagrama(pieza, filas) {
       for (let c = 0; c < u.crea; c++) {
         const cab = cabezas[j++]
         if (!cab) continue
-        const s = { p: u.e.p, b: cab, lana: colorDe(u.e), ...(u.e.hebra && { hebra: u.e.hebra }) }
+        const s = { p: u.e.p, b: cab, lana: colorDe(u.e), ...(u.e.hebra && { hebra: u.e.hebra }), ref: { id: vu.id, copia: vu.copia, unidad: u.n, veces: vu.veces } }
         if (u.usa > 1) s.bases = bs.filter(Boolean)
         else if (bs[0]) s.a = bs[0]
         else if (u.e.p === 'cad') {

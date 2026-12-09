@@ -6,7 +6,7 @@ import { nuevaVuelta, nuevaNota } from '../datos/modelo.js'
 // El 3D (Three.js) se carga solo al abrir una pieza, así la lista de proyectos va rápida
 const Visor = lazy(() => import('../vista3d/Visor.jsx'))
 const Forma = lazy(() => import('./Forma.jsx'))
-import Diagrama from './Diagrama.jsx'
+import PanelDiagrama from './PanelDiagrama.jsx'
 
 // Preferencia de la vista 3D, para todas las piezas (no va en el proyecto)
 const leerPunta = () => { try { return localStorage.getItem('puntaRedonda') !== 'no' } catch { return true } }
@@ -115,7 +115,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
   // Atajos de teclado (la lista para la ayuda está en Ayuda.jsx)
   useEffect(() => {
     const tecla = ev => {
-      if (ev.altKey || document.querySelector('dialog[open]') || ev.target.closest?.('input, textarea, select, [contenteditable]')) return
+      if (ev.altKey || document.querySelector('dialog[open]:not(.con-atajos)') || ev.target.closest?.('input, textarea, select, [contenteditable]')) return
       const k = ev.key.toLowerCase()
       // Intro y espacio sobre un botón al que se ha llegado con el tabulador lo pulsan, como siempre
       if ((k === 'enter' || k === ' ') && ev.target.matches?.('button:focus-visible')) return
@@ -394,10 +394,10 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
         </Ventana>
       )}
       {verDiagrama && (
-        <Ventana cerrar={() => setVerDiagrama(false)}>
+        <Ventana cerrar={() => setVerDiagrama(false)} className="con-atajos">
           <div className="fila"><h2>Diagrama de {pieza.nombre}</h2><button onClick={() => setVerDiagrama(false)}>Cerrar</button></div>
-          <p className="nota">Pulsa un símbolo para elegir su vuelta.</p>
-          <Diagrama pieza={pieza} filas={filas} lanas={proyecto.lanas} sel={sel} elegir={id => elegir(id)} className="grande" />
+          <PanelDiagrama pieza={pieza} filas={filas} proyecto={proyecto} sel={sel} elegir={id => elegir(id)}
+            cambiarPieza={cambiarPieza} poner={poner} nuevaVuelta={() => insertar(nuevaVuelta([]))} />
         </Ventana>
       )}
       {grande && (
@@ -411,11 +411,11 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
 }
 
 // Ventana encima de la página; se cierra con Esc, con su botón o pulsando fuera
-function Ventana({ cerrar, children }) {
+function Ventana({ cerrar, children, className = '' }) {
   const ref = useRef(null)
   useEffect(() => { ref.current.showModal() }, [])
   return (
-    <dialog ref={ref} className="ventana" onClose={cerrar} onClick={e => { if (e.target === ref.current) cerrar() }}>
+    <dialog ref={ref} className={`ventana ${className}`} onClose={cerrar} onClick={e => { if (e.target === ref.current) cerrar() }}>
       <div className="dentro">{children}</div>
     </dialog>
   )
