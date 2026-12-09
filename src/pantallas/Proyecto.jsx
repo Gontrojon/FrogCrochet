@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { TIPOS_PIEZA, nuevaPieza, nuevaLana, nuevaNotaProyecto } from '../datos/modelo.js'
+import { TIPOS_PIEZA, tipoDe, nuevaPieza, nuevaLana, nuevaNotaProyecto } from '../datos/modelo.js'
 import { reducirFoto } from '../datos/fotos.js'
 import { analizar } from '../patron/vueltas.js'
 
-const nombreTipo = pz => TIPOS_PIEZA.find(t => t.inicio === pz.inicio && (pz.inicio !== 'AM' || t.cierre === pz.cierre))?.nombre
+const nombreTipo = pz => tipoDe(pz)?.nombre
 
 export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, tejerPieza, montar, imprimir, avisar }) {
   const [nota, setNota] = useState('')
@@ -62,7 +62,7 @@ export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, teje
           <h3>Añadir pieza</h3>
           <div className="botones">
             {TIPOS_PIEZA.map(t => (
-              <button key={t.nombre} onClick={() => { const pz = nuevaPieza(t.inicio, t.cierre); editar(c => c.piezas.push(pz)); abrirPieza(pz.id) }}>{t.nombre}</button>
+              <button key={t.nombre} onClick={() => { const pz = nuevaPieza(t.inicio, t.cierre, t.plano); editar(c => c.piezas.push(pz)); abrirPieza(pz.id) }}>{t.nombre}</button>
             ))}
           </div>
         </section>

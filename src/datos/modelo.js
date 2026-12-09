@@ -2,9 +2,14 @@ export const VERSION = 1
 
 const nuevoId = () => crypto.randomUUID()
 
+// El tipo de una pieza, para mostrar su nombre
+export const tipoDe = pz => TIPOS_PIEZA.find(t => t.inicio === pz.inicio && !!t.plano === !!pz.plano && (pz.inicio !== 'AM' || pz.plano || t.cierre === pz.cierre))
+
 export const TIPOS_PIEZA = [
   { inicio: 'AM', cierre: 'espiral', nombre: 'Anillo mágico en espiral' },
   { inicio: 'AM', cierre: 'cerrada', nombre: 'Anillo mágico con vueltas cerradas' },
+  // Círculo plano: anillo mágico en vueltas cerradas que en 3D se dibuja siempre plano (posavasos, ojos, suelas…)
+  { inicio: 'AM', cierre: 'cerrada', plano: true, nombre: 'Círculo plano (vueltas cerradas)' },
   { inicio: 'ovalo', cierre: 'espiral', nombre: 'Óvalo con cadeneta' },
   { inicio: 'plana', cierre: 'espiral', nombre: 'Plana de ida y vuelta' },
 ]
@@ -14,9 +19,9 @@ export function nuevoProyecto(nombre = 'Amigurumi nuevo') {
   return { id: nuevoId(), nombre, ganchillo: '', lanas: [], piezas: [], notas: [], creado: ahora, modificado: ahora }
 }
 
-export function nuevaPieza(inicio = 'AM', cierre = 'espiral') {
+export function nuevaPieza(inicio = 'AM', cierre = 'espiral', plano = false) {
   const base = inicio === 'AM' ? { p: 'pb', n: 6 } : { p: 'cad', n: 7 }
-  return { id: nuevoId(), nombre: 'Pieza nueva', cantidad: 1, inicio, cierre, lana: null, vueltas: [nuevaVuelta([base])] }
+  return { id: nuevoId(), nombre: 'Pieza nueva', cantidad: 1, inicio, cierre, ...(plano && { plano: true }), lana: null, vueltas: [nuevaVuelta([base])] }
 }
 
 // repetir: 'no' (una vez), 'fin' (hasta acabar la vuelta) o un número de veces; copias: vueltas iguales seguidas

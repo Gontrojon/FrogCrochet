@@ -188,7 +188,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
 
   const vista3d = (
     <>
-      {pieza.inicio === 'AM' && (
+      {pieza.inicio === 'AM' && !pieza.plano && (
         <label className="opcion"><input type="checkbox" checked={punta} onChange={e => cambiarPunta(e.target.checked)} /> Punta del anillo mágico redondeada</label>
       )}
       <Suspense fallback={<p className="vacio">Cargando la vista 3D…</p>}>
@@ -228,7 +228,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
               {proyecto.lanas.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
             </select>
           </label>
-          {pieza.inicio !== 'plana' && (
+          {pieza.inicio !== 'plana' && !pieza.plano && (
             <label className="opcion"><input type="checkbox" checked={!!pieza.aplastada}
               onChange={e => cambiarPieza(pz => { if (e.target.checked) pz.aplastada = true; else delete pz.aplastada })} /> Sin relleno (aplastada)</label>
           )}
@@ -259,7 +259,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
           </ol>
         </section>
         <section className="panel">
-          <div className="fila"><h2>Vista 3D</h2><div className="botones">{pieza.inicio !== 'plana' && <button onClick={() => setForma(true)}>Forma</button>}<button onClick={() => setGrande(true)}>Ver en grande</button></div></div>
+          <div className="fila"><h2>Vista 3D</h2><div className="botones">{pieza.inicio !== 'plana' && !pieza.plano && <button onClick={() => setForma(true)}>Forma</button>}<button onClick={() => setGrande(true)}>Ver en grande</button></div></div>
           {vista3d}
         </section>
         </div>

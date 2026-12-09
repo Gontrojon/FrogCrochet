@@ -69,7 +69,7 @@ test('Pieza sin relleno: aplastada (más ancha y casi sin grosor)', () => {
 })
 test('F7: bultos de piña y popcorn hacia fuera, rayas de hebra y planas en escalera que se doblan', () => {
   const lanas = [{ id: 'v', color: '#00ff00' }]
-  const pieza = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('aum')], 'fin'), V([e('pb'), e('popcorn', 1, { lana: 'v' })], 'fin'), V([e('pb', 18, { hebra: 'trasera' })])] }
+  const pieza = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('aum')], 'fin'), V([e('pb', 12)]), V([e('pb', 12)]), V([e('pb'), e('popcorn', 1, { lana: 'v' })], 'fin'), V([e('pb', 12, { hebra: 'trasera' })]), V([e('pb', 12)])] }
   const filas = analizar(pieza, lanas)
   const m = malla(pieza, filas, lanas)
   assert.equal(m.bultos.length, 6)
@@ -77,10 +77,10 @@ test('F7: bultos de piña y popcorn hacia fuera, rayas de hebra y planas en esca
   // hacia fuera: el bulto está más lejos del eje que la tela de su vuelta
   const radio = p => Math.hypot(p[0], p[2])
   const { anillos } = perfil(pieza, filas)
-  assert.ok(m.bultos.every(b => radio(b.pos) > (anillos[2].r + anillos[3].r) / 2 + 0.2))
+  assert.ok(m.bultos.every(b => radio(b.pos) > (anillos[4].r + anillos[5].r) / 2 + 0.2))
   // hebra trasera en toda la vuelta: una raya por fuera, sobre el borde de la vuelta anterior
   assert.equal(m.rayas.length, 1)
-  assert.ok(radio(m.rayas[0].puntos[0]) > anillos[3].r)
+  assert.ok(radio(m.rayas[0].puntos[0]) > anillos[5].r)
 
   const plana = { inicio: 'plana', vueltas: [V([e('cad', 10)]), V([e('pb')], 'fin'), V([e('pb'), e('dism')], 'fin')] }
   const fp = analizar(plana)
@@ -94,4 +94,26 @@ test('F7: bultos de piña y popcorn hacia fuera, rayas de hebra y planas en esca
   const curvada = malla(plana, fp, [], null, { curva: 180 })
   assert.ok(curvada.pos.filter((_, i) => i % 3 === 2).some(z => Math.abs(z) > 1))
   assert.ok(curvada.pos.every(Number.isFinite))
+})
+test('círculo: plano con sus aumentos, ondas si crece de más y «Círculo plano» siempre plano', () => {
+  // vueltas de n a n + aum puntos (los aumentos juntos; para la forma da igual)
+  const circulo = (aum, plano) => {
+    const vs = [V([e('pb', 6)])]
+    let n = 6
+    for (let k = 0; k < 7; k++) { const d = Math.min(aum, n); vs.push(V([e('aum', d), ...(n > d ? [e('pb', n - d)] : [])])); n += d }
+    return { inicio: 'AM', cierre: 'cerrada', ...(plano && { plano: true }), vueltas: vs }
+  }
+  // 6 aumentos por vuelta (como el patrón de círculo): sale plano, sin ondas
+  const seis = circulo(6)
+  const a6 = perfil(seis, analizar(seis)).anillos
+  assert.ok(Math.max(...a6.map(a => a.y)) < 0.5, 'plano')
+  assert.ok(a6.every(a => !a.onda || a.onda.A < 0.2))
+  // 12 aumentos por vuelta en pb: crece de más → ondas en el borde
+  const doce = circulo(12)
+  const a12 = perfil(doce, analizar(doce)).anillos
+  assert.ok(a12.at(-1).onda?.A > 1, 'ondas')
+  // Círculo plano: todo a la misma altura aunque crezca poco
+  const pocos = circulo(3, true)
+  const m = malla(pocos, analizar(pocos))
+  assert.ok(m.pos.filter((_, i) => i % 3 === 1).every(y => y === 0))
 })

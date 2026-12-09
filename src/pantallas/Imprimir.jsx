@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { analizar } from '../patron/vueltas.js'
-import { TIPOS_PIEZA } from '../datos/modelo.js'
+import { tipoDe } from '../datos/modelo.js'
 import { colocaciones } from '../vista3d/montaje.js'
 import { leerPref } from '../datos/progreso.js'
 
-const nombreTipo = pz => TIPOS_PIEZA.find(t => t.inicio === pz.inicio && (pz.inicio !== 'AM' || t.cierre === pz.cierre))?.nombre
+const nombreTipo = pz => tipoDe(pz)?.nombre
 const fecha = t => new Date(t).toLocaleDateString('es-ES')
 
 // Los enlaces (http/https) de una nota salen como enlaces, que en el PDF se pueden pulsar
