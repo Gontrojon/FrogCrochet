@@ -147,6 +147,9 @@ export function diagrama(pieza, filas) {
         const dif = prov.map((p, j) => (p == null ? null : p - (j + 0.5) / creados)).filter(d => d != null)
         giro = dif.length ? mediaCirc(dif) : 0
       }
+      // Vueltas cerradas: la costura (subida y pd) se queda siempre en el mismo sitio, una encima de otra,
+      // como en los diagramas impresos; los puntos se reparten a partir de ella
+      if (cerrada) giro = 0
       vu.giro = giro
       vu.fr = Array.from({ length: creados }, (_, j) => (((j + 0.5) / creados + giro) % 1 + 1) % 1)
       cabezas = vu.fr.map((fr, j) => enAnillo(radio(k, (j + 0.5) / creados), fr))

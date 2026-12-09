@@ -44,7 +44,8 @@ function simbolo(s, i) {
     for (let k = 0; k < s.n; k++) out.push(ovalo(mas(s.a, u, (L * (k + 0.5)) / s.n), u, Math.min(0.3, L / s.n / 2), 0.13, `${i}-${k}`))
     return out
   }
-  if (s.p === 'cad' && !s.a) return [ovalo(b, unit(s.lado ?? [1, 0]), 0.3, 0.14, i)]
+  // cadeneta: siempre tumbada a lo largo de la vuelta, en su sitio (también si va «sobre el hueco»)
+  if (s.p === 'cad') return [ovalo(b, s.arriba ? perp(s.arriba) : unit(s.lado ?? [1, 0]), 0.3, 0.14, i)]
 
   const bases = s.bases ?? (s.a ? [s.a] : [mas(b, [0, -1])])
   const a = bases.length > 1 ? [(bases[0][0] + bases[1][0]) / 2, (bases[0][1] + bases[1][1]) / 2] : bases[0]
@@ -62,9 +63,6 @@ function simbolo(s, i) {
     case 'dism':
       for (const [k, q] of bases.entries()) out.push(linea(mas(q, unit(resta(b, q)), 0.25), mas(b, u, -0.55), `${i}l${k}`))
       out.push(...aspa(mas(b, u, -0.3), s.arriba ?? u, 0.22, i))
-      break
-    case 'cad':
-      out.push(ovalo(mas(b, u, -0.3), u, 0.28, 0.13, i))
       break
     case 'mpa':
     case 'pa':
