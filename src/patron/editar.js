@@ -23,7 +23,7 @@ export function unidadesDe(v, veces) {
 }
 
 const entero = x => !!(x.mismo || (x.hueco && x.p !== 'cad')) // abanico: se cambia entero
-const puedeMismo = p => PUNTOS[p].usa === 1 && PUNTOS[p].crea === 1
+export const puedeMismo = p => PUNTOS[p].usa === 1 && PUNTOS[p].crea === 1
 export const puedeHueco = p => p === 'cad' || (PUNTOS[p].usa === 1 && PUNTOS[p].crea > 0)
 
 // ¿Hay que preguntar? repeticion: la unidad se repite dentro de la vuelta; copias: la vuelta es «V4-V7»
@@ -79,6 +79,11 @@ function operar(lista, i, k, op) {
     case 'hueco':
       if (op.valor && puedeHueco(x.p)) { x.hueco = true; delete x.mismo } else delete x.hueco
       break
+    case 'mismoMas':
+      // uno más en el mismo punto: 1 pa → 2 pa en el mismo punto (V) → 3…
+      if (entero(x)) x.n++
+      else if (puedeMismo(x.p)) { x.n = 2; x.mismo = true }
+      break
     case 'mismo':
       // quitar «en el mismo punto» deja los puntos sueltos
       if (!op.valor) delete x.mismo
@@ -127,4 +132,17 @@ export function editar(pieza, ref, veces, op, { todas = true, todasVueltas = tru
   }
   v.elementos = juntar(v.elementos)
   return pz
+}
+
+// Mientras se teje: el último punto de la vuelta, uno más en el mismo punto (para hacer la V).
+// «3 pa» → «2 pa, 2 pa en el mismo punto»; «2 pa en el mismo punto» → «3 pa en el mismo punto»
+export function mismoAlFinal(v) {
+  let lista = v.elementos
+  if (lista.at(-1)?.grupo) lista = lista.at(-1).grupo
+  const x = lista.at(-1)
+  if (!x || x.grupo) return false
+  if (entero(x)) { x.n++; return true }
+  if (!puedeMismo(x.p)) return false
+  if (x.n > 1) { x.n--; lista.push({ ...x, n: 2, mismo: true }) } else { x.n = 2; x.mismo = true }
+  return true
 }

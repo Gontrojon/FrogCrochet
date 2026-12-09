@@ -53,3 +53,17 @@ test('solo una de las vueltas iguales: se separa y las demás quedan como estaba
   assert.deepEqual(analizar(r).map(f => f.texto), ['V1: AM 6 pb (6)', 'V2: 6 pb (6)', 'V3: 1 pa, 5 pb (6)', 'V4-V5: 6 pb (6)'])
   assert.equal(r.vueltas[2].id, v.id) // la editada conserva su id
 })
+
+test('la V: uno más en el mismo punto, desde el menú y al tejer', async () => {
+  const { mismoAlFinal } = await import('./editar.js')
+  const pz = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pa', 6)]), V([e('pa', 6)])] }
+  const ref = { id: pz.vueltas[1].id, copia: 0, unidad: 1 }
+  const una = editar(pz, ref, 1, { tipo: 'mismoMas' })
+  assert.equal(texto(una, 1), 'V2: 1 pa, 2 pa en el mismo punto, 4 pa (7)')
+  assert.equal(texto(editar(una, ref, 1, { tipo: 'mismoMas' }), 1), 'V2: 1 pa, 3 pa en el mismo punto, 4 pa (8)')
+  const v = { elementos: [e('pa', 3)] }
+  mismoAlFinal(v)
+  assert.deepEqual(v.elementos, [e('pa', 2), e('pa', 2, { mismo: true })])
+  mismoAlFinal(v)
+  assert.deepEqual(v.elementos, [e('pa', 2), e('pa', 3, { mismo: true })])
+})

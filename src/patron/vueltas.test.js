@@ -204,3 +204,10 @@ test('cd sobre el hueco: ocupa la cadeneta de abajo y la columna de huecos queda
   pz.vueltas[3].elementos = [{ p: 'cad', n: 1, hueco: true }, pa(), pa(), pa(2, { mismo: true })]
   assert.deepEqual(analizar(pz)[3].avisos, ['«1 cd sobre el hueco» no cae encima de una cadeneta de la vuelta anterior'])
 })
+
+test('abanicos seguidos se escriben como repetición', () => {
+  const V = (elementos, repetir = 'no') => ({ id: Math.random().toString(36), elementos, repetir, copias: 1, subida: 0 })
+  const fan = { p: 'pa', n: 2, mismo: true }
+  const pz = { inicio: 'AM', cierre: 'espiral', vueltas: [V([{ p: 'pa', n: 6 }]), V(Array.from({ length: 6 }, () => ({ ...fan })))] }
+  assert.equal(analizar(pz)[1].texto, 'V2: (2 pa en el mismo punto) x6 (12)')
+})

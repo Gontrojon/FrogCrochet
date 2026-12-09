@@ -18,7 +18,9 @@ export function compactar(lista) {
   let i = 0
   while (i < lista.length) {
     let mejor = null
-    for (let L = 2; L * 2 <= lista.length - i; L++) {
+    // bloques de 1 solo para abanicos («(2 pa en el mismo punto) x6»); los puntos sueltos ya se suman («6 pb»)
+    const desde = lista[i].mismo || lista[i].hueco ? 1 : 2
+    for (let L = desde; L * 2 <= lista.length - i; L++) {
       let k = 1
       while (i + (k + 1) * L <= lista.length && lista.slice(i + k * L, i + (k + 1) * L).every((e, j) => mismoPunto(e, lista[i + j]))) k++
       if (k > 1 && (!mejor || L * k > mejor.L * mejor.k)) mejor = { L, k }

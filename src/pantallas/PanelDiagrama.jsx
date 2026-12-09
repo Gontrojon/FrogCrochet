@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import Diagrama from './Diagrama.jsx'
 import { PUNTOS, HEBRAS, nombrePunto } from '../patron/puntos.js'
-import { editar, dudas, unidadesDe, puedeHueco } from '../patron/editar.js'
+import { editar, dudas, unidadesDe, puedeHueco, puedeMismo, mismoAlFinal } from '../patron/editar.js'
 
 export default function PanelDiagrama({ pieza, filas, proyecto, sel, elegir, cambiarPieza, poner, nuevaVuelta }) {
   const [punto, setPunto] = useState(null) // { id, copia, unidad, veces }
@@ -56,6 +56,9 @@ export default function PanelDiagrama({ pieza, filas, proyecto, sel, elegir, cam
     menu = (
       <>
         <div className="botones">
+          {(e.mismo || (e.hueco && e.p !== 'cad') || puedeMismo(e.p)) && (
+            <button className="principal" onClick={() => hacer({ tipo: 'mismoMas' })}>Uno más en el mismo punto (V)</button>
+          )}
           <button className="peligro" onClick={() => hacer({ tipo: 'quitar' })}>Quitar</button>
           <button onClick={() => setPunto(null)}>Dejar de editar</button>
         </div>
@@ -98,11 +101,12 @@ export default function PanelDiagrama({ pieza, filas, proyecto, sel, elegir, cam
 
   const vSel = pieza.vueltas.find(x => x.id === sel)
   const filaSel = filas.find(f => f.id === sel)
+  const conSubida = pieza.inicio === 'plana' || pieza.cierre === 'cerrada'
   return (
     <div className="panel-diagrama">
       <Diagrama pieza={pieza} filas={filas} lanas={proyecto.lanas} sel={sel} className="grande"
         elegir={id => { elegir(id); setPunto(null); setPregunta(null) }}
-        onPunto={ref => { elegir(ref.id); setPunto(ref); setPregunta(null) }} marcado={punto} />
+        onPunto={ref => { elegir(ref.id); setPunto(ref.subida ? null : ref); setPregunta(null) }} marcado={punto} />
       <aside className="menu-diagrama">
         {u || pregunta ? (
           <>
@@ -119,6 +123,25 @@ export default function PanelDiagrama({ pieza, filas, proyecto, sel, elegir, cam
                 <div className="paleta">
                   {Object.entries(PUNTOS).map(([k, p]) => <button key={k} title={p.nombre} onClick={() => poner(k)}>{p.abrev}</button>)}
                 </div>
+                <div className="botones">
+                  <button onClick={() => cambiarPieza(pz => mismoAlFinal(pz.vueltas.find(x => x.id === sel)))}>El último, uno más en el mismo punto (V)</button>
+                </div>
+                {conSubida && filaSel.desde > 1 && (
+                  <>
+                    <h4>Subida</h4>
+                    <div className="botones">
+                      <label className="campo corto">Cadenetas de subida
+                        <input type="number" min="0" max="9" value={vSel.subida}
+                          onChange={ev => { const n = Math.round(Number(ev.target.value)); if (n >= 0 && n <= 9) cambiarPieza(pz => { const x = pz.vueltas.find(y => y.id === sel); x.subida = n; if (!n) delete x.subidaCuenta }) }} />
+                      </label>
+                      <label className="opcion">
+                        <input type="checkbox" checked={!!vSel.subidaCuenta} disabled={!vSel.subida}
+                          onChange={ev => cambiarPieza(pz => { const x = pz.vueltas.find(y => y.id === sel); if (ev.target.checked) x.subidaCuenta = true; else delete x.subidaCuenta })} />
+                        La subida cuenta como 1 punto
+                      </label>
+                    </div>
+                  </>
+                )}
               </>
             ) : <p className="nota">Elige una vuelta pulsando el diagrama o crea una nueva.</p>}
             <div className="botones"><button className="principal" onClick={nuevaVuelta}>Nueva vuelta</button></div>

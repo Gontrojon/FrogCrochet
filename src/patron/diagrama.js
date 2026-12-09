@@ -147,11 +147,11 @@ export function diagrama(pieza, filas) {
     let j = 0, b = 0
     if (conSubida) {
       const desde = base?.[0] ?? cabezas[0]
-      if (cuenta) { simbolos.push({ p: 'subida', n: vu.v.subida, a: desde, b: cabezas[0], lana: lana0 }); j = 1; b = 1 }
+      if (cuenta) { simbolos.push({ p: 'subida', n: vu.v.subida, ref: { id: vu.id, subida: true }, a: desde, b: cabezas[0], lana: lana0 }); j = 1; b = 1 }
       else {
         const a = plana ? [cabezas[0][0] - (k % 2 ? 1 : -1), res.altoFila - alto] : enAnillo(radios[k - 1], vu.giro)
         const c = plana ? [a[0], res.altoFila] : enAnillo(radios[k], vu.giro)
-        simbolos.push({ p: 'subida', n: vu.v.subida, a, b: c, lana: lana0 })
+        simbolos.push({ p: 'subida', n: vu.v.subida, ref: { id: vu.id, subida: true }, a, b: c, lana: lana0 })
       }
     }
     for (const u of us) {
