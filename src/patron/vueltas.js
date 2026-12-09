@@ -138,7 +138,7 @@ export function analizar(pieza, lanas = []) {
     let cuerpo = v.repetir === 'no' || veces <= 1 ? texto(comp)
       : solo ? texto([{ ...v.elementos[0], n: v.elementos[0].n * veces }])
       : comp.length === 1 && comp[0].grupo ? texto([{ ...comp[0], veces: comp[0].veces * veces }])
-      : `(${texto(comp)}) x${veces}`
+      : texto([{ grupo: comp, veces }]) // como repetición, para que el color se escriba también al volver a empezar
     if (primera && pieza.inicio === 'AM') cuerpo = 'AM ' + cuerpo
     const subida = `${v.subida} cd${pieza.inicio === 'plana' ? ' subida' : ''}${extra ? ' (cuenta como 1)' : ''}`
     if (conSubida) cuerpo = pieza.inicio === 'plana' ? `${subida}, ${cuerpo}` : `${subida} → ${cuerpo}`

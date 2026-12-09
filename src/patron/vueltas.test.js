@@ -138,6 +138,10 @@ test('Óvalo: la vuelta alrededor de la cadeneta no da falsos avisos; piña cuen
   // popcorn: como la piña, gasta 1 y deja 1
   const pop = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pb', 2), e('popcorn')], 'fin')] }
   assert.deepEqual([analizar(pop)[1].texto, analizar(pop)[1].avisos], ['V2: (2 pb, 1 popcorn) x2 (6)', []])
+  // en una vuelta repetida entera, el color de los pb se escribe porque al repetir vuelven a él
+  const lanas2 = [{ id: 'c', nombre: 'crema' }, { id: 'r', nombre: 'rosa' }]
+  const dos = { inicio: 'AM', cierre: 'espiral', lana: 'c', vueltas: [V([e('pb', 8)]), V([e('pb', 3), e('popcorn', 1, { lana: 'r' })], 'fin')] }
+  assert.equal(analizar(dos, lanas2)[1].texto, 'V2: (3 pb crema, 1 popcorn rosa) x2 (8)')
   const mal = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pb', 4), e('aum')], 'fin')] }
   assert.deepEqual(analizar(mal)[1].avisos, ['6 puntos no se reparten en grupos de 5: sobran 1'])
 })
