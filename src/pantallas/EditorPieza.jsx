@@ -6,6 +6,7 @@ import { nuevaVuelta, nuevaNota } from '../datos/modelo.js'
 // El 3D (Three.js) se carga solo al abrir una pieza, así la lista de proyectos va rápida
 const Visor = lazy(() => import('../vista3d/Visor.jsx'))
 const Forma = lazy(() => import('./Forma.jsx'))
+import Diagrama from './Diagrama.jsx'
 
 // Preferencia de la vista 3D, para todas las piezas (no va en el proyecto)
 const leerPunta = () => { try { return localStorage.getItem('puntaRedonda') !== 'no' } catch { return true } }
@@ -24,6 +25,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
   const [aparte, setAparte] = useState(false)
   const [grande, setGrande] = useState(false)
   const [forma, setForma] = useState(false)
+  const [verDiagrama, setVerDiagrama] = useState(false)
   const [punta, setPunta] = useState(leerPunta)
   const cambiarPunta = si => { setPunta(si); try { localStorage.setItem('puntaRedonda', si ? 'si' : 'no') } catch { /* solo no se recuerda */ } }
   const [marcado, setMarcado] = useState(null) // ruta [i] o [i, j] del punto que tocan las teclas; null = el último
@@ -259,7 +261,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
           </ol>
         </section>
         <section className="panel">
-          <div className="fila"><h2>Vista 3D</h2><div className="botones">{pieza.inicio !== 'plana' && !pieza.plano && <button onClick={() => setForma(true)}>Forma</button>}<button onClick={() => setGrande(true)}>Ver en grande</button></div></div>
+          <div className="fila"><h2>Vista 3D</h2><div className="botones">{pieza.inicio !== 'plana' && !pieza.plano && <button onClick={() => setForma(true)}>Forma</button>}<button onClick={() => setVerDiagrama(true)}>Diagrama</button><button onClick={() => setGrande(true)}>Ver en grande</button></div></div>
           {vista3d}
         </section>
         </div>
@@ -377,6 +379,13 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
           <Suspense fallback={<p className="vacio">Cargando…</p>}>
             <Forma pieza={pieza} proyecto={proyecto} cambiarPieza={cambiarPieza} deshacer={deshacer} redondear={punta} />
           </Suspense>
+        </Ventana>
+      )}
+      {verDiagrama && (
+        <Ventana cerrar={() => setVerDiagrama(false)}>
+          <div className="fila"><h2>Diagrama de {pieza.nombre}</h2><button onClick={() => setVerDiagrama(false)}>Cerrar</button></div>
+          <p className="nota">Pulsa un símbolo para elegir su vuelta.</p>
+          <Diagrama pieza={pieza} filas={filas} lanas={proyecto.lanas} sel={sel} elegir={id => elegir(id)} className="grande" />
         </Ventana>
       )}
       {grande && (

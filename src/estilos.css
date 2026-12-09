@@ -180,3 +180,9 @@ button.enorme { min-height: 64px; padding: 6px 26px; font-size: 22px; font-weigh
 @media (max-width: 860px) {
   .rejilla, .editor { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Diagrama de símbolos */
+.diagrama { display: block; width: 100%; height: auto; max-height: 60vh; background: #fff; border: 1px solid var(--borde); border-radius: 10px; }
+.diagrama.grande { height: min(74vh, 900px); max-height: none; }
+.diagrama.hoja { max-height: 16cm; border: none; margin-top: 8px; break-inside: avoid; }
+

@@ -4,11 +4,13 @@ import { leerProgreso, guardarProgreso, leerPref, guardarPref } from '../datos/p
 import { separarCopias } from '../patron/generador.js'
 
 const Visor = lazy(() => import('../vista3d/Visor.jsx'))
+import Diagrama from './Diagrama.jsx'
 
 export default function ModoTejer({ proyecto, pieza, volver }) {
   const [progreso, setProgreso] = useState(() => leerProgreso(pieza.id, pieza.cantidad))
   const [modo, setModo] = useState(() => leerPref('tejerModo', 'punto'))
   const [auto, setAuto] = useState(() => leerPref('tejerAuto', 'no') === 'si')
+  const [vista, setVista] = useState(() => leerPref('tejerVista', '3d'))
   const redondear = leerPref('puntaRedonda', 'si') !== 'no'
 
   const separada = separarCopias(pieza)
@@ -138,10 +140,20 @@ export default function ModoTejer({ proyecto, pieza, volver }) {
           )}
         </section>
         <section className="panel">
-          <h2>Vista 3D</h2>
-          <Suspense fallback={<p className="vacio">Cargando la vista 3D…</p>}>
-            <Visor pieza={separada} filas={filas} lanas={proyecto.lanas} numero={terminada ? null : actual?.num} redondear={redondear} />
-          </Suspense>
+          <div className="fila">
+            <h2>{vista === 'diagrama' ? 'Diagrama' : 'Vista 3D'}</h2>
+            <div className="botones">
+              <label className="opcion"><input type="radio" checked={vista !== 'diagrama'} onChange={() => { setVista('3d'); guardarPref('tejerVista', '3d') }} /> 3D</label>
+              <label className="opcion"><input type="radio" checked={vista === 'diagrama'} onChange={() => { setVista('diagrama'); guardarPref('tejerVista', 'diagrama') }} /> Diagrama</label>
+            </div>
+          </div>
+          {vista === 'diagrama'
+            ? <Diagrama pieza={separada} filas={filas} lanas={proyecto.lanas} numero={terminada ? null : actual?.num} />
+            : (
+              <Suspense fallback={<p className="vacio">Cargando la vista 3D…</p>}>
+                <Visor pieza={separada} filas={filas} lanas={proyecto.lanas} numero={terminada ? null : actual?.num} redondear={redondear} />
+              </Suspense>
+            )}
         </section>
       </div>
     </main>

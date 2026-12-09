@@ -104,7 +104,7 @@ function ondas(anillos, recto) {
 }
 
 // Punto del contorno en la fracción t (0..1): círculo, o «estadio» (dos rectas y dos medias vueltas) en el óvalo
-function contorno(r, recto, t) {
+export function contorno(r, recto, t) {
   const media = Math.PI * r
   const total = 2 * recto + 2 * media
   if (!total) return [0, 0]

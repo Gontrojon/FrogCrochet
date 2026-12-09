@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Diagrama from './Diagrama.jsx'
 import { analizar } from '../patron/vueltas.js'
 import { tipoDe } from '../datos/modelo.js'
 import { colocaciones } from '../vista3d/montaje.js'
@@ -25,7 +26,7 @@ function NotaHoja({ n, fotos }) {
 // Arriba se elige qué sale; eso no se imprime.
 export default function Imprimir({ proyecto: p, volver }) {
   const [piezas, setPiezas] = useState(() => new Set(p.piezas.map(pz => pz.id)))
-  const [partes, setPartes] = useState({ montaje: true, materiales: true, fotos3d: true, notas: true, fotos: true })
+  const [partes, setPartes] = useState({ montaje: true, materiales: true, fotos3d: true, diagramas: true, notas: true, fotos: true })
   const [imagenes, setImagenes] = useState(null)
   const redondear = leerPref('puntaRedonda', 'si') !== 'no'
 
@@ -66,6 +67,7 @@ export default function Imprimir({ proyecto: p, volver }) {
             {parte('montaje', 'Muñeco montado')}
             {parte('materiales', 'Materiales')}
             {parte('fotos3d', '3D de cada pieza')}
+            {parte('diagramas', 'Diagrama de cada pieza')}
             {parte('notas', 'Notas')}
             {parte('fotos', 'Fotos de las notas')}
           </div>
@@ -128,6 +130,7 @@ export default function Imprimir({ proyecto: p, volver }) {
                 </ol>
                 {partes.fotos3d && imagenes?.[pz.id] && <img className="foto-pieza" src={imagenes[pz.id]} alt={`${pz.nombre} en 3D`} />}
               </div>
+              {partes.diagramas && <Diagrama pieza={pz} filas={filas} lanas={p.lanas} className="hoja" />}
             </section>
           )
         })}
