@@ -121,7 +121,7 @@ export default function Diagrama({ pieza, filas, lanas = [], sel = null, numero 
       {d.vueltas.map(v => {
         const sel = elegida(v)
         return (
-          <g key={`${v.id}-${v.num}`} className={`vuelta-diagrama${sel ? ' sel' : ''}`} opacity={hay && !sel ? 0.28 : 1}
+          <g key={`${v.id}-${v.num}`} className={`vuelta-diagrama${sel ? ' sel' : ''}`} opacity={hay && !sel ? 0.45 : 1}
             strokeWidth={sel ? G * 1.8 : G} strokeLinecap="round" fill="none"
             onClick={elegir ? () => elegir(v.id, v.num) : undefined} style={elegir ? { cursor: 'pointer' } : undefined}>
             {v.simbolos.map((s, i) => (

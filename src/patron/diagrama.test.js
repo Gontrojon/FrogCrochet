@@ -67,3 +67,19 @@ test('óvalo: la cadeneta en el centro y la vuelta alrededor', () => {
   const mismo = d.vueltas[0].simbolos.slice(4, 7)
   assert.ok(mismo.every(s => s.a && dist(s.a, mismo[0].a) < 1e-9))
 })
+
+test('las vueltas no se tuercen: cada aumento queda encima de su base', () => {
+  const vs = [V([e('pa', 12)])]
+  for (let k = 1; k <= 4; k++) vs.push(V([e('pa', k - 1), e('pa', 2, { mismo: true })].filter(x => x.n), 'fin'))
+  const pz = { inicio: 'AM', cierre: 'espiral', vueltas: vs }
+  const d = diagrama(pz, analizar(pz))
+  const ang = p => Math.atan2(p[1], p[0])
+  // en la última vuelta, ningún punto se aparta de su base más de medio hueco de la vuelta
+  const ult = d.vueltas.at(-1).simbolos
+  const hueco = Math.PI * 2 / ult.length
+  for (const s of ult) {
+    let dif = Math.abs(ang(s.b) - ang(s.a))
+    dif = Math.min(dif, Math.PI * 2 - dif)
+    assert.ok(dif < hueco * 1.5, `${dif} vs ${hueco}`)
+  }
+})

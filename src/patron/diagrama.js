@@ -24,6 +24,13 @@ function unidades(v, veces) {
   return out
 }
 
+// Media de fracciones de vuelta (0..1) teniendo en cuenta que 0,99 y 0,01 están juntas
+function mediaCirc(fs) {
+  let x = 0, y = 0
+  for (const f of fs) { x += Math.cos(TAU * f); y += Math.sin(TAU * f) }
+  return Math.atan2(y, x) / TAU
+}
+
 const altoMedio = us => {
   const c = us.filter(u => u.e.p !== 'cad' && u.e.p !== 'pd')
   return c.length ? c.reduce((s, u) => s + PUNTOS[u.e.p].alto, 0) / c.length : 1
@@ -63,12 +70,13 @@ export function diagrama(pieza, filas) {
 
   // Posiciones de las cabezas de la vuelta anterior (de donde salen los puntos de esta)
   let previas = null
+  let previasF = null // y en qué fracción del recorrido está cada una (redondas)
   let radios = [ovalo ? 0 : 0.6]
   // redondas: punto de la vuelta nivel k en la fracción f (0..1) del recorrido
   // (la V1 va entera en su sitio; la espiral empieza a subir desde la V2)
   const radio = (k, f) => (espiral && k > 1 ? radios[k - 1] + f * (radios[k] - radios[k - 1]) : radios[k])
   const enAnillo = (r, f) => {
-    if (ovalo) return contorno(r, recto, f)
+    if (ovalo) return contorno(r, recto, ((f % 1) + 1) % 1)
     const a = Math.PI / 2 + TAU * f // empieza arriba y va en sentido contrario a las agujas del reloj
     return [r * Math.cos(a), r * Math.sin(a)]
   }
@@ -123,7 +131,24 @@ export function diagrama(pieza, filas) {
       base = base && [...base].reverse()
     } else {
       radios[k] = radios[k - 1] + alto
-      cabezas = Array.from({ length: creados }, (_, j) => enAnillo(radio(k, (j + 0.5) / creados), (j + 0.5) / creados))
+      // Cada punto nuevo, repartido igual por la vuelta pero girado para quedar encima de sus bases
+      // (si no, las vueltas se van torciendo como un remolino y los aumentos no se ven en V)
+      let giro = 0
+      if (previasF) {
+        const prov = []
+        let b = 0
+        if (cuenta) { prov.push(previasF[0]); b = 1 }
+        for (const u of us) {
+          const fs = Array.from({ length: u.usa }, (_, x) => previasF[(b + x) % P])
+          for (let c = 0; c < u.crea; c++) prov.push(fs.length ? mediaCirc(fs) : null)
+          b += u.usa
+        }
+        const dif = prov.map((p, j) => (p == null ? null : p - (j + 0.5) / creados)).filter(d => d != null)
+        giro = dif.length ? mediaCirc(dif) : 0
+      }
+      vu.giro = giro
+      vu.fr = Array.from({ length: creados }, (_, j) => (((j + 0.5) / creados + giro) % 1 + 1) % 1)
+      cabezas = vu.fr.map((fr, j) => enAnillo(radio(k, (j + 0.5) / creados), fr))
     }
 
     // Subida: cadenetas al principio de la vuelta
@@ -132,8 +157,8 @@ export function diagrama(pieza, filas) {
       const desde = base?.[0] ?? cabezas[0]
       if (cuenta) { simbolos.push({ p: 'subida', n: vu.v.subida, a: desde, b: cabezas[0], lana: lana0 }); j = 1; b = 1 }
       else {
-        const a = plana ? [cabezas[0][0] - (k % 2 ? 1 : -1), res.altoFila - alto] : enAnillo(radios[k - 1], 0)
-        const c = plana ? [a[0], res.altoFila] : enAnillo(radios[k], 0)
+        const a = plana ? [cabezas[0][0] - (k % 2 ? 1 : -1), res.altoFila - alto] : enAnillo(radios[k - 1], vu.giro)
+        const c = plana ? [a[0], res.altoFila] : enAnillo(radios[k], vu.giro)
         simbolos.push({ p: 'subida', n: vu.v.subida, a, b: c, lana: lana0 })
       }
     }
@@ -166,13 +191,14 @@ export function diagrama(pieza, filas) {
     // Vueltas cerradas: punto deslizado al primero
     if (cerrada) {
       const r = radios[k]
-      simbolos.push({ p: 'pd', b: enAnillo(r, ovalo ? 0.999 : -0.012), cierre: true, lana: colorDe(us.at(-1)?.e ?? {}) })
+      simbolos.push({ p: 'pd', b: enAnillo(r, (ovalo ? 0.999 : -0.012) + vu.giro), cierre: true, lana: colorDe(us.at(-1)?.e ?? {}) })
     }
     const etiqueta = plana
       ? [cabezas[0][0] - (k % 2 ? 1.6 : -1.6), res.altoFila]
-      : enAnillo(radios[k] + 0.2, ovalo ? 0.995 : -0.03)
+      : enAnillo(radios[k] + 0.2, (ovalo ? 0.995 : -0.03) + vu.giro)
     res.vueltas.push({ id: vu.id, num: vu.num, simbolos, etiqueta })
     previas = cabezas
+    previasF = vu.fr ?? null
   })
   delete res.altoFila
 
