@@ -210,3 +210,20 @@ button.enorme { min-height: 64px; padding: 6px 26px; font-size: 22px; font-weigh
 .guia article h4 { margin: 14px 0 4px; }
 .guia article li { margin: 3px 0; }
 @media (max-width: 700px) { .guia { grid-template-columns: 1fr; } .guia nav { flex-direction: row; flex-wrap: wrap; position: static; } }
+
+/* Pegar patrón */
+.pegar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; margin: 8px 0 12px; }
+.pegar textarea { width: 100%; min-height: 60vh; font-family: inherit; }
+.pegar .lectura { max-height: 68vh; overflow: auto; }
+.pieza-leida { border: 1px solid var(--borde); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+.pieza-leida.apagada { opacity: .5; }
+.pieza-leida .cabeza { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pieza-leida .cabeza input[type=number] { width: 4em; }
+.pieza-leida ol { margin: 8px 0 0; padding-left: 1.2em; }
+.pieza-leida li { margin: 4px 0; display: flex; flex-direction: column; }
+.pieza-leida li .original { font-size: .85em; opacity: .7; }
+.pieza-leida li.revisar { background: #fff4d6; color: #5a4200; border-radius: 6px; padding: 2px 6px; }
+.pieza-leida .aviso { font-size: .9em; }
+.pregunta-mp { border: 1px solid #e8d49a; background: #fff4d6; color: #5a4200; border-radius: 10px; margin-bottom: 10px; }
+.pregunta-mp label { display: block; }
+@media (max-width: 800px) { .pegar { grid-template-columns: 1fr; } .pegar textarea { min-height: 30vh; } }

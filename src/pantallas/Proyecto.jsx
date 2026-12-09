@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { TIPOS_PIEZA, tipoDe, nuevaPieza, nuevaLana, nuevaNotaProyecto } from '../datos/modelo.js'
 import { reducirFoto } from '../datos/fotos.js'
 import { analizar } from '../patron/vueltas.js'
+import PegarPatron from './PegarPatron.jsx'
 
 const nombreTipo = pz => tipoDe(pz)?.nombre
 
 export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, tejerPieza, montar, imprimir, avisar }) {
   const [nota, setNota] = useState('')
+  const [pegar, setPegar] = useState(false)
 
   function quitarLana(id) {
     editar(c => {
@@ -65,6 +67,8 @@ export default function Proyecto({ proyecto: p, editar, volver, abrirPieza, teje
               <button key={t.nombre} onClick={() => { const pz = nuevaPieza(t.inicio, t.cierre, t.plano); editar(c => c.piezas.push(pz)); abrirPieza(pz.id) }}>{t.nombre}</button>
             ))}
           </div>
+          <button onClick={() => setPegar(true)}>Pegar patrón (texto)…</button>
+          {pegar && <PegarPatron proyecto={p} editar={editar} cerrar={() => setPegar(false)} />}
         </section>
 
         <section className="panel">
