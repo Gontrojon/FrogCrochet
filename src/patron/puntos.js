@@ -7,6 +7,7 @@ export const PUNTOS = {
   aum: { abrev: 'aum', nombre: 'Aumento', usa: 1, crea: 2, alto: 1, teclas: ['u', '+'] },
   dism: { abrev: 'dism', nombre: 'Disminución', usa: 2, crea: 1, alto: 1, teclas: ['i', '-'] },
   pina: { abrev: 'piña', nombre: 'Punto piña (5 pa unidos)', usa: 1, crea: 1, alto: 2, teclas: ['ñ'] },
+  popcorn: { abrev: 'popcorn', nombre: 'Punto popcorn (5 pa en el mismo punto, cerrado)', usa: 1, crea: 1, alto: 2, teclas: ['o'] },
   pd: { abrev: 'pd', nombre: 'Punto deslizado', usa: 1, crea: 1, alto: 0.5, teclas: ['l'] },
   cad: { abrev: 'cd', nombre: 'Cadeneta', usa: 0, crea: 1, alto: 0.5, teclas: ['c'] },
 }

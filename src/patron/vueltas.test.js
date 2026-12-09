@@ -135,6 +135,9 @@ test('Óvalo: la vuelta alrededor de la cadeneta no da falsos avisos; piña cuen
   assert.ok(fp[4].avisos.includes('Hay una repetición vacía'))
   const pina = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pina'), e('pa')], 'fin')] }
   assert.equal(analizar(pina)[1].total, 6)
+  // popcorn: como la piña, gasta 1 y deja 1
+  const pop = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pb', 2), e('popcorn')], 'fin')] }
+  assert.deepEqual([analizar(pop)[1].texto, analizar(pop)[1].avisos], ['V2: (2 pb, 1 popcorn) x2 (6)', []])
   const mal = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pb', 4), e('aum')], 'fin')] }
   assert.deepEqual(analizar(mal)[1].avisos, ['6 puntos no se reparten en grupos de 5: sobran 1'])
 })
