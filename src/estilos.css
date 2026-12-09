@@ -37,7 +37,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; }
 .aviso-global { background: #fff3cd; color: #5c3b00; padding: 10px max(3vw, 16px); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .barra .derecha { display: flex; gap: 12px; align-items: center; }
 .barra .atajos { min-height: 34px; padding: 2px 12px; background: transparent; border-color: rgb(255 255 255 / .6); color: #fff; }
-.ayuda { padding: 0; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); color: var(--tinta); width: min(640px, 94vw); max-height: 88vh; }
+.ayuda { padding: 0; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); color: var(--tinta); width: min(980px, 94vw); max-height: 88vh; }
 .ayuda::backdrop { background: rgb(0 0 0 / .35); }
 .ayuda .dentro { padding: 18px 22px; }
 .ayuda table { border-collapse: collapse; width: 100%; }
@@ -193,3 +193,20 @@ button.enorme { min-height: 64px; padding: 6px 26px; font-size: 22px; font-weigh
 .menu-diagrama h3 { margin-top: 0; }
 .menu-diagrama h4 { margin: 10px 0 4px; font-size: .95em; }
 @media (max-width: 800px) { .panel-diagrama { grid-template-columns: 1fr; } }
+
+/* Aviso de copia de seguridad */
+.aviso-copia { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; background: #fff4d6; color: #5a4200; border-bottom: 1px solid #e8d49a; }
+.aviso-copia span { flex: 1 1 260px; }
+@media print { .aviso-copia { display: none; } }
+.plazo-copia { display: inline-flex; flex-direction: column; width: auto; }
+.plazo-copia select { width: auto; }
+
+/* Guía de uso */
+.guia { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; }
+.guia nav { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; }
+.guia nav button { text-align: left; }
+.guia article { max-width: 70ch; line-height: 1.5; }
+.guia article h3 { margin-top: 0; }
+.guia article h4 { margin: 14px 0 4px; }
+.guia article li { margin: 3px 0; }
+@media (max-width: 700px) { .guia { grid-template-columns: 1fr; } .guia nav { flex-direction: row; flex-wrap: wrap; position: static; } }

@@ -1,16 +1,12 @@
 import { useRef } from 'react'
 import { nuevoProyecto, renovarIds } from '../datos/modelo.js'
 import { exportar, importar } from '../datos/intercambio.js'
+import { descargar, PLAZOS } from '../datos/copia.js'
 
-function descargar(nombre, contenido) {
-  const url = URL.createObjectURL(new Blob([contenido], { type: 'application/json' }))
-  Object.assign(document.createElement('a'), { href: url, download: nombre }).click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
 const nombreArchivo = n => (n.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'proyecto') + '.frogcrochet.json'
 const fecha = t => new Date(t).toLocaleDateString('es-ES')
 
-export default function ListaProyectos({ proyectos, anadir, quitar, abrir, avisar, persistente }) {
+export default function ListaProyectos({ proyectos, anadir, quitar, abrir, avisar, persistente, copiar, plazo, elegirPlazo }) {
   const fichero = useRef()
   const orden = [...proyectos].sort((a, b) => b.modificado - a.modificado)
 
@@ -36,8 +32,7 @@ export default function ListaProyectos({ proyectos, anadir, quitar, abrir, avisa
         <div className="botones">
           <button className="principal" onClick={() => { const p = nuevoProyecto(); anadir(p); abrir(p.id) }}>Nuevo proyecto</button>
           <button onClick={() => fichero.current.click()}>Importar archivo</button>
-          <button disabled={!proyectos.length}
-            onClick={() => descargar(`copia-frogcrochet-${new Date().toLocaleDateString('sv')}.json`, exportar(proyectos))}>
+          <button disabled={!proyectos.length} onClick={copiar}>
             Copia de seguridad
           </button>
           <input ref={fichero} type="file" accept=".json,application/json" hidden onChange={alImportar} />
@@ -65,6 +60,11 @@ export default function ListaProyectos({ proyectos, anadir, quitar, abrir, avisa
         Los proyectos se guardan solo en este navegador. Haz una copia de seguridad de vez en cuando.
         {!persistente && ' Ahora mismo el navegador no garantiza conservarlos si le falta espacio.'}
       </p>
+      <label className="campo plazo-copia">Avisarme si no hago copia de seguridad en
+        <select value={plazo} onChange={e => elegirPlazo(Number(e.target.value))}>
+          {PLAZOS.map(d => <option key={d} value={d}>{d} días</option>)}
+        </select>
+      </label>
     </main>
   )
 }

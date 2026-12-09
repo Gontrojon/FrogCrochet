@@ -9,6 +9,7 @@ import Ayuda from './pantallas/Ayuda.jsx'
 import ModoTejer from './pantallas/ModoTejer.jsx'
 import Montaje from './pantallas/Montaje.jsx'
 import Imprimir from './pantallas/Imprimir.jsx'
+import { leerCopia, hacerCopia, posponer, elegirPlazo, aviso as avisoCopia } from './datos/copia.js'
 
 const leerEstilo = () => { try { return localStorage.getItem('estilo') || 'rana' } catch { return 'rana' } }
 
@@ -19,6 +20,7 @@ function App() {
   const [persistente, setPersistente] = useState(true)
   const [estilo, setEstilo] = useState(leerEstilo)
   const [ayuda, setAyuda] = useState(false)
+  const [copia, setCopia] = useState(leerCopia)
 
   useEffect(() => {
     cargarTodos().then(setProyectos, () => { setProyectos([]); setAviso('No se han podido cargar los proyectos guardados.') })
@@ -56,13 +58,23 @@ function App() {
   if (!proyectos) return <p className="cargando">Cargando…</p>
   const proyecto = proyectos.find(p => p.id === vista.proyecto)
   const pieza = proyecto?.piezas.find(p => p.id === vista.pieza)
+  const copiar = () => { hacerCopia(proyectos); setCopia(leerCopia()) }
+  const faltaCopia = avisoCopia(proyectos, copia)
+  // Aviso de copia: en la lista y en la página del proyecto
+  const franjaCopia = faltaCopia && !pieza && !vista.imprimir && !vista.montaje && (
+    <div className="aviso-copia" role="status">
+      <span>{faltaCopia.dias === null ? 'Aún no has hecho ninguna copia de seguridad de tus proyectos.' : `Hace ${faltaCopia.dias} días que no haces una copia de seguridad.`}</span>
+      <button className="principal" onClick={copiar}>Hacer copia ahora</button>
+      <button onClick={() => { posponer(7); setCopia(leerCopia()) }}>Recordármelo en 7 días</button>
+    </div>
+  )
 
   return (
     <>
       <header className="barra">
         <button className="marca" onClick={() => setVista({})}>FrogCrochet 🐸</button>
         <div className="derecha">
-        <button className="atajos" onClick={() => setAyuda(true)}>⌨ Atajos</button>
+        <button className="atajos" onClick={() => setAyuda(true)}>? Ayuda</button>
         <label>Aspecto{' '}
           <select value={estilo} onChange={e => setEstilo(e.target.value)}>
             <option value="rana">Rana</option>
@@ -73,6 +85,7 @@ function App() {
         </div>
       </header>
       <Ayuda abierta={ayuda} cerrar={() => setAyuda(false)} />
+      {franjaCopia}
       {aviso && <div className="aviso-global" role="alert">{aviso} <button onClick={() => setAviso('')}>Cerrar</button></div>}
       {proyecto && vista.imprimir ? (
         <Imprimir proyecto={proyecto} volver={() => setVista({ proyecto: proyecto.id })} />
@@ -87,7 +100,8 @@ function App() {
           abrirPieza={id => setVista({ proyecto: proyecto.id, pieza: id })} tejerPieza={id => setVista({ proyecto: proyecto.id, pieza: id, tejer: true })} montar={() => setVista({ proyecto: proyecto.id, montaje: true })} imprimir={() => setVista({ proyecto: proyecto.id, imprimir: true })} avisar={setAviso} />
       ) : (
         <ListaProyectos proyectos={proyectos} anadir={anadir} quitar={quitar} avisar={setAviso}
-          abrir={id => setVista({ proyecto: id })} persistente={persistente} />
+          abrir={id => setVista({ proyecto: id })} persistente={persistente}
+          copiar={copiar} plazo={copia.plazo} elegirPlazo={d => { elegirPlazo(d); setCopia(leerCopia()) }} />
       )}
     </>
   )

@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { GUIA } from './guia.jsx'
 import { PUNTOS } from '../patron/puntos.js'
 
 // Único sitio de la web donde se ven los atajos. Si se añade uno al editor, se apunta aquí.
@@ -39,17 +40,16 @@ const teclas = lista => lista.map((t, i) => <span key={t}>{i > 0 && ' o '}<kbd>{
 
 export default function Ayuda({ abierta, cerrar }) {
   const ref = useRef(null)
+  const [apartado, setApartado] = useState(GUIA[0].id)
   useEffect(() => {
     const d = ref.current
     if (abierta && !d.open) d.showModal()
     if (!abierta && d.open) d.close()
   }, [abierta])
 
-  return (
-    <dialog ref={ref} className="ayuda" onClose={cerrar} onClick={e => { if (e.target === ref.current) cerrar() }}>
-      <div className="dentro">
-      <div className="fila"><h2>Atajos de teclado</h2><button onClick={cerrar}>Cerrar</button></div>
-      <p className="nota">Funcionan cuando no se está escribiendo en una casilla. Las de puntos, vueltas y deshacer son del editor de piezas.</p>
+  const atajos = (
+    <>
+      <p className="nota">Funcionan cuando no se está escribiendo en una casilla. Las de puntos, vueltas y deshacer son del editor de piezas (y de la ventana del diagrama).</p>
       <h3>Añadir punto</h3>
       <table>
         <tbody>
@@ -68,6 +68,26 @@ export default function Ayuda({ abierta, cerrar }) {
           </table>
         </div>
       ))}
+    </>
+  )
+  const apartados = [...GUIA, { id: 'atajos', titulo: 'Atajos de teclado', contenido: atajos }]
+  const actual = apartados.find(a => a.id === apartado) ?? apartados[0]
+
+  return (
+    <dialog ref={ref} className="ayuda" onClose={cerrar} onClick={e => { if (e.target === ref.current) cerrar() }}>
+      <div className="dentro">
+        <div className="fila"><h2>Ayuda</h2><button onClick={cerrar}>Cerrar</button></div>
+        <div className="guia">
+          <nav aria-label="Apartados de la ayuda">
+            {apartados.map(a => (
+              <button key={a.id} className={a.id === actual.id ? 'principal' : ''} aria-current={a.id === actual.id} onClick={() => setApartado(a.id)}>{a.titulo}</button>
+            ))}
+          </nav>
+          <article>
+            <h3>{actual.titulo}</h3>
+            {actual.contenido}
+          </article>
+        </div>
       </div>
     </dialog>
   )
