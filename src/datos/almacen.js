@@ -1,9 +1,10 @@
 // Proyectos guardados en el navegador (IndexedDB), uno por registro.
+import { aparte } from './prueba.js'
 let db
 
 function abrir() {
   return new Promise((ok, mal) => {
-    const r = indexedDB.open('frogcrochet', 1)
+    const r = indexedDB.open(aparte('frogcrochet'), 1)
     r.onupgradeneeded = () => r.result.createObjectStore('proyectos', { keyPath: 'id' })
     r.onsuccess = () => ok(r.result)
     r.onerror = () => mal(r.error)

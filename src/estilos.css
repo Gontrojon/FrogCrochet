@@ -227,3 +227,6 @@ button.enorme { min-height: 64px; padding: 6px 26px; font-size: 22px; font-weigh
 .pregunta-mp { border: 1px solid #e8d49a; background: #fff4d6; color: #5a4200; border-radius: 10px; margin-bottom: 10px; }
 .pregunta-mp label { display: block; }
 @media (max-width: 800px) { .pegar { grid-template-columns: 1fr; } .pegar textarea { min-height: 30vh; } }
+
+.aviso-prueba { padding: 6px 16px; background: #e3ecff; color: #1d3a7a; border-bottom: 1px solid #b9cbf2; font-size: .92em; }
+@media print { .aviso-prueba { display: none; } }

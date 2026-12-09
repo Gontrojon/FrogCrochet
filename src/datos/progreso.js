@@ -1,6 +1,8 @@
 // Por dónde va tejiendo cada pieza (cada copia por separado) y las preferencias de vista.
 // Se guarda solo en este navegador: no va en el proyecto ni se exporta.
-const clave = id => `tejer:${id}`
+import { aparte } from './prueba.js'
+
+const clave = id => aparte(`tejer:${id}`)
 const entero = x => (Number.isInteger(x) && x > 0 ? x : 0)
 
 export function leerProgreso(piezaId, copias) {
@@ -18,9 +20,9 @@ export function guardarProgreso(piezaId, progreso) {
 }
 
 export function leerPref(nombre, porDefecto) {
-  try { return localStorage.getItem(nombre) ?? porDefecto } catch { return porDefecto }
+  try { return localStorage.getItem(aparte(nombre)) ?? porDefecto } catch { return porDefecto }
 }
 
 export function guardarPref(nombre, valor) {
-  try { localStorage.setItem(nombre, valor) } catch { /* solo no se recuerda */ }
+  try { localStorage.setItem(aparte(nombre), valor) } catch { /* solo no se recuerda */ }
 }

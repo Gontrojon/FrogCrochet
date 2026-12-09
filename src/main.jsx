@@ -9,6 +9,7 @@ import Ayuda from './pantallas/Ayuda.jsx'
 import ModoTejer from './pantallas/ModoTejer.jsx'
 import Montaje from './pantallas/Montaje.jsx'
 import Imprimir from './pantallas/Imprimir.jsx'
+import { PRUEBA } from './datos/prueba.js'
 import { leerCopia, hacerCopia, posponer, elegirPlazo, aviso as avisoCopia } from './datos/copia.js'
 
 const leerEstilo = () => { try { return localStorage.getItem('estilo') || 'rana' } catch { return 'rana' } }
@@ -85,6 +86,7 @@ function App() {
         </div>
       </header>
       <Ayuda abierta={ayuda} cerrar={() => setAyuda(false)} />
+      {PRUEBA && <div className="aviso-prueba">Versión de prueba. Sus proyectos se guardan aparte de los de la versión normal: para probar con uno, expórtalo allí e impórtalo aquí.</div>}
       {franjaCopia}
       {aviso && <div className="aviso-global" role="alert">{aviso} <button onClick={() => setAviso('')}>Cerrar</button></div>}
       {proyecto && vista.imprimir ? (
