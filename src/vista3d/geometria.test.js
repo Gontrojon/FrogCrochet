@@ -67,3 +67,31 @@ test('Pieza sin relleno: aplastada (más ancha y casi sin grosor)', () => {
   const [x2, z2] = ancho(malla({ ...bolita, aplastada: true }, filas))
   assert.ok(x2 > x1 * 1.4 && z2 < z1 * 0.25)
 })
+test('F7: bultos de piña y popcorn hacia fuera, rayas de hebra y planas en escalera que se doblan', () => {
+  const lanas = [{ id: 'v', color: '#00ff00' }]
+  const pieza = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('aum')], 'fin'), V([e('pb'), e('popcorn', 1, { lana: 'v' })], 'fin'), V([e('pb', 18, { hebra: 'trasera' })])] }
+  const filas = analizar(pieza, lanas)
+  const m = malla(pieza, filas, lanas)
+  assert.equal(m.bultos.length, 6)
+  assert.deepEqual(m.bultos[0].color, [0, 1, 0])
+  // hacia fuera: el bulto está más lejos del eje que la tela de su vuelta
+  const radio = p => Math.hypot(p[0], p[2])
+  const { anillos } = perfil(pieza, filas)
+  assert.ok(m.bultos.every(b => radio(b.pos) > (anillos[2].r + anillos[3].r) / 2 + 0.2))
+  // hebra trasera en toda la vuelta: una raya por fuera, sobre el borde de la vuelta anterior
+  assert.equal(m.rayas.length, 1)
+  assert.ok(radio(m.rayas[0].puntos[0]) > anillos[3].r)
+
+  const plana = { inicio: 'plana', vueltas: [V([e('cad', 10)]), V([e('pb')], 'fin'), V([e('pb'), e('dism')], 'fin')] }
+  const fp = analizar(plana)
+  const recta = malla(plana, fp)
+  const xs = (mm, desde, hasta) => mm.pos.filter((_, i) => i % 3 === 0).slice(desde, hasta)
+  // la última fila (más estrecha) no es un trapecio: sus 2 bordes miden lo mismo
+  const ultima = recta.pos.length / 3 - (2 * 49)
+  const bordes = xs(recta, ultima, ultima + 2)
+  assert.equal(bordes[0], bordes[1])
+  // curvada 180°: la tela deja de estar en un plano
+  const curvada = malla(plana, fp, [], null, { curva: 180 })
+  assert.ok(curvada.pos.filter((_, i) => i % 3 === 2).some(z => Math.abs(z) > 1))
+  assert.ok(curvada.pos.every(Number.isFinite))
+})

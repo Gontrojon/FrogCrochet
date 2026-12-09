@@ -35,5 +35,8 @@ export function colocaciones(proyecto, opciones = {}) {
     ...x,
     pos: x.guardada?.pos ?? inicial.get(x.clave),
     rot: x.guardada?.rot ?? [0, 0, 0],
+    // solo piezas planas: enrollar de lado y doblar hacia delante/atrás (grados)
+    curva: x.guardada?.curva ?? 0,
+    doblez: x.guardada?.doblez ?? 0,
   }))
 }

@@ -2,18 +2,13 @@
 import * as THREE from 'three'
 import { analizar } from '../patron/vueltas.js'
 import { malla } from './geometria.js'
+import { piezaThree, centrar, liberar } from './objetos.js'
 
 let renderer = null // uno para todas las fotos (cada uno gasta un contexto WebGL)
 
 function mallaDe(pieza, lanas, opciones) {
   const m = malla(pieza, analizar(pieza, lanas), lanas, null, opciones)
-  if (!m.idx.length) return null
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(m.col, 3))
-  g.setIndex(m.idx)
-  g.computeVertexNormals()
-  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }))
+  return m.idx.length ? piezaThree(m) : null
 }
 
 // alto null: el que pida la forma de lo fotografiado (para no dejar franjas en blanco)
@@ -45,7 +40,7 @@ function fotografiar(objetos, ancho, alto, direccion) {
   camera.updateProjectionMatrix()
   renderer.render(scene, camera)
   const url = renderer.domElement.toDataURL('image/png')
-  grupo.traverse(o => { o.geometry?.dispose(); o.material?.dispose() })
+  liberar(grupo)
   return url
 }
 
@@ -57,9 +52,9 @@ export function fotoPieza(pieza, lanas, opciones = {}, tam = 360) {
 // colocadas: lo que da colocaciones() del montaje (pieza, pos, rot)
 export function fotoMontaje(proyecto, colocadas, opciones = {}, ancho = 720, alto = null) {
   const mallas = colocadas.flatMap(c => {
-    const mesh = mallaDe(c.pieza, proyecto.lanas, opciones)
+    const mesh = mallaDe(c.pieza, proyecto.lanas, { ...opciones, curva: c.curva, doblez: c.doblez })
     if (!mesh) return []
-    mesh.geometry.center()
+    centrar(mesh)
     mesh.position.fromArray(c.pos)
     mesh.rotation.set(...c.rot.map(g => (g * Math.PI) / 180))
     return [mesh]

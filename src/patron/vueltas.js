@@ -102,7 +102,7 @@ export function analizar(pieza, lanas = []) {
     // Para el 3D: los puntos que deja la vuelta, en orden, con su color y su altura
     const creados = lista => lista.flatMap(e => e.grupo
       ? Array.from({ length: e.veces }, () => creados(e.grupo)).flat()
-      : Array(PUNTOS[e.p].crea * e.n).fill({ lana: colorDe(e), alto: PUNTOS[e.p].alto }))
+      : Array(PUNTOS[e.p].crea * e.n).fill({ lana: colorDe(e), alto: PUNTOS[e.p].alto, p: e.p, ...(e.hebra && { hebra: e.hebra }) }))
     const uno = creados(base)
     const cada = []
     let veces = 1

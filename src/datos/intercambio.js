@@ -11,6 +11,7 @@ const entero = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v
 const lista = v => (Array.isArray(v) ? v : mal('El archivo está incompleto.'))
 // Tres números (posición o giro del montaje)
 const tres = (v, max) => (Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) <= max) ? [...v] : mal('El montaje tiene datos no válidos.'))
+const angulo = v => (Number.isFinite(v) && Math.abs(v) <= 360 ? v : mal('El montaje tiene datos no válidos.'))
 const uno = (v, opciones) => (opciones.includes(v) ? v : mal('El archivo tiene datos no válidos.'))
 
 // El archivo viene de fuera: se reconstruye campo a campo, sin copiar nada que no se haya comprobado.
@@ -47,6 +48,8 @@ function limpiarProyecto(p) {
       copia: entero(m.copia, 0, 98),
       pos: tres(m.pos, 1000),
       rot: tres(m.rot, 360),
+      ...(m.curva != null && { curva: angulo(m.curva) }),
+      ...(m.doblez != null && { doblez: angulo(m.doblez) }),
     })),
     creado: entero(p.creado, 0, Number.MAX_SAFE_INTEGER),
     modificado: Date.now(),

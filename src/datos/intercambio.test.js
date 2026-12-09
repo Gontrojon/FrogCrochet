@@ -13,7 +13,7 @@ function ejemplo() {
   pz.vueltas.push({ id: 'g', elementos: [{ grupo: [{ p: 'pb', n: 1, lana: 'l1' }, { p: 'aum', n: 1 }], veces: 6 }], repetir: 'no', copias: 1, subida: 3, subidaCuenta: true })
   pz.vueltas.push({ id: 'n', nota: 'Rellenar' })
   p.piezas.push(pz)
-  p.montaje = [{ pieza: pz.id, copia: 0, pos: [1, 2.5, -3], rot: [0, 90, 15] }, { pieza: 'borrada', copia: 0, pos: [0, 0, 0], rot: [0, 0, 0] }]
+  p.montaje = [{ pieza: pz.id, copia: 0, pos: [1, 2.5, -3], rot: [0, 90, 15], curva: 120, doblez: -30 }, { pieza: 'borrada', copia: 0, pos: [0, 0, 0], rot: [0, 0, 0] }]
   p.notas.push({ id: 'x', fecha: '2026-12-05', texto: 'Hola', fotos: ['data:image/jpeg;base64,AAAA'], materiales: true })
   return p
 }
@@ -32,7 +32,7 @@ test('exportar e importar conserva el proyecto con ids nuevos y las lanas enlaza
   assert.equal(q.piezas[0].vueltas[2].nota, 'Rellenar')
   assert.equal(q.piezas[0].aplastada, true)
   // el montaje sigue a su pieza con el id nuevo; lo de piezas que ya no existen se descarta
-  assert.deepEqual(q.montaje, [{ pieza: q.piezas[0].id, copia: 0, pos: [1, 2.5, -3], rot: [0, 90, 15] }])
+  assert.deepEqual(q.montaje, [{ pieza: q.piezas[0].id, copia: 0, pos: [1, 2.5, -3], rot: [0, 90, 15], curva: 120, doblez: -30 }])
   assert.deepEqual(q.notas[0].fotos, p.notas[0].fotos)
   assert.equal(q.notas[0].materiales, true)
 })
@@ -48,6 +48,7 @@ test('rechaza archivos dañados, ajenos, de versión nueva o con datos peligroso
   assert.throws(() => importar(con(d => { delete d.proyectos[0].piezas })), /incompleto/)
   assert.throws(() => importar(con(d => { d.proyectos[0].montaje[0].pos = [1, 'x', 2] })), /montaje/)
   assert.throws(() => importar(con(d => { d.proyectos[0].montaje[0].rot = [0, 0, 1e9] })), /montaje/)
+  assert.throws(() => importar(con(d => { d.proyectos[0].montaje[0].curva = 'mucho' })), /montaje/)
   assert.doesNotThrow(() => importar(con(d => { delete d.proyectos[0].montaje })))
   assert.throws(() => importar(con(d => { d.proyectos[0].piezas[0].vueltas[1].elementos[0].grupo[0] = { grupo: [], veces: 2 } })), /Punto desconocido/)
 })

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { malla } from './geometria.js'
+import { piezaThree, liberar } from './objetos.js'
 
 // Vista 3D de una pieza: girar con el botón izquierdo, mover con el derecho, rueda para acercar.
 // Pulsar una vuelta (sin arrastrar) la elige en el patrón.
@@ -49,7 +50,7 @@ export default function Visor({ pieza, filas, lanas, sel, elegir, redondear, num
       const r = renderer.domElement.getBoundingClientRect()
       const ray = new THREE.Raycaster()
       ray.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera)
-      const malla = grupo.children.find(o => o.isMesh)
+      const malla = grupo.children[0]?.children.find(o => o.userData.caraVuelta)
       const hit = malla && ray.intersectObject(malla)[0]
       const id = hit && malla.userData.caraVuelta[hit.faceIndex]
       if (id) elegirRef.current?.(id)
@@ -70,24 +71,11 @@ export default function Visor({ pieza, filas, lanas, sel, elegir, redondear, num
   // La pieza: cada vez que cambia
   useEffect(() => {
     const e = escena.current
-    e.grupo.traverse(o => { o.geometry?.dispose(); o.material?.dispose() })
+    liberar(e.grupo)
     e.grupo.clear()
     const m = malla(pieza, filas, lanas, sel, { redondear, numero })
     if (m.idx.length) {
-      const g = new THREE.BufferGeometry()
-      g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3))
-      g.setAttribute('color', new THREE.Float32BufferAttribute(m.col, 3))
-      g.setIndex(m.idx)
-      g.computeVertexNormals()
-      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }))
-      mesh.userData.caraVuelta = m.caraVuelta
-      e.grupo.add(mesh)
-      for (const l of m.lineas) {
-        const lg = new THREE.BufferGeometry()
-        lg.setAttribute('position', new THREE.Float32BufferAttribute(l.puntos, 3))
-        const elegida = l.elegida
-        e.grupo.add(new THREE.Line(lg, new THREE.LineBasicMaterial({ color: elegida ? 0xc28a00 : 0x000000, transparent: !elegida, opacity: elegida ? 1 : 0.18 })))
-      }
+      e.grupo.add(piezaThree(m, { lineas: true }))
       // Primera vez: vista por defecto. Después, solo si la pieza cambia mucho de tamaño, sin perder el giro
       const radio = new THREE.Box3().setFromObject(e.grupo).getBoundingSphere(new THREE.Sphere()).radius
       if (!e.radio || Math.abs(radio - e.radio) > e.radio * 0.15) {

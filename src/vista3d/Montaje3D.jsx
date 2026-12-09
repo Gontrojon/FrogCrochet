@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { analizar } from '../patron/vueltas.js'
 import { malla } from './geometria.js'
+import { piezaThree, centrar, liberar } from './objetos.js'
 
 const grados = r => r.map(g => (g * Math.PI) / 180)
 
@@ -49,9 +50,12 @@ export default function Montaje3D({ proyecto, colocadas, sel, elegir, soltar, re
     let arrastre = null
     const abajo = ev => {
       if (ev.button !== 0) return
-      const hit = rayo(ev).intersectObjects(grupo.children)[0]
+      const hit = rayo(ev).intersectObjects(grupo.children, true)[0]
       if (!hit) return
-      const mesh = hit.object
+      // La pieza es el grupo que lleva su clave (tela, bultos y rayas van dentro)
+      let mesh = hit.object
+      while (mesh && !mesh.userData.clave) mesh = mesh.parent
+      if (!mesh) return
       avisos.current.elegir(mesh.userData.clave)
       // Se mueve en el plano que mira a la cámara y pasa por la pieza
       const normal = camera.getWorldDirection(new THREE.Vector3())
@@ -93,21 +97,13 @@ export default function Montaje3D({ proyecto, colocadas, sel, elegir, soltar, re
 
   useEffect(() => {
     const e = escena.current
-    e.grupo.traverse(o => { o.geometry?.dispose(); o.material?.dispose() })
+    liberar(e.grupo)
     e.grupo.clear()
     for (const c of colocadas) {
-      const m = malla(c.pieza, analizar(c.pieza, proyecto.lanas), proyecto.lanas, null, { redondear })
+      const m = malla(c.pieza, analizar(c.pieza, proyecto.lanas), proyecto.lanas, null, { redondear, curva: c.curva, doblez: c.doblez })
       if (!m.idx.length) continue
-      const g = new THREE.BufferGeometry()
-      g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3))
-      g.setAttribute('color', new THREE.Float32BufferAttribute(m.col, 3))
-      g.setIndex(m.idx)
-      g.computeVertexNormals()
-      g.center() // la posición guardada es el centro de la pieza, y gira sobre él
-      const elegida = c.clave === sel
-      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
-        vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, emissive: elegida ? 0x5a4200 : 0x000000,
-      }))
+      // la posición guardada es el centro de la pieza, y gira sobre él
+      const mesh = centrar(piezaThree(m, { emisivo: c.clave === sel ? 0x5a4200 : 0x000000 }))
       mesh.position.fromArray(c.pos)
       mesh.rotation.set(...grados(c.rot))
       mesh.userData.clave = c.clave
