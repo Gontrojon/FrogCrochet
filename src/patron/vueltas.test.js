@@ -172,3 +172,18 @@ test('aviso en singular cuando falta o sobra 1 punto', () => {
   assert.deepEqual(analizar(falta)[1].avisos, ['Falta 1 punto: la vuelta anterior tiene 6'])
   assert.deepEqual(analizar(sobra)[1].avisos, ['Sobra 1 punto: la vuelta anterior tiene 6'])
 })
+
+test('huecos: «en el hueco» y «saltar el hueco» gastan una cadeneta; aviso si no cae en una', () => {
+  const V = (elementos, repetir = 'no') => ({ id: Math.random().toString(36), elementos, repetir, copias: 1, subida: 0 })
+  const pz = vs => ({ inicio: 'AM', cierre: 'espiral', vueltas: vs })
+  const base = [V([{ p: 'pb', n: 6 }]), V([{ p: 'pa', n: 1 }, { p: 'cad', n: 1 }], 'fin')] // 6 × (1 pa, 1 cd) = 12
+  const bien = analizar(pz([...base, V([{ p: 'pa', n: 1 }, { p: 'pa', n: 3, hueco: true }], 'fin')]))
+  assert.equal(bien[2].texto, 'V3: (1 pa, 3 pa en el hueco) x6 (24)')
+  assert.deepEqual(bien[2].avisos, [])
+  const salta = analizar(pz([...base, V([{ p: 'pa', n: 2, mismo: true }, { p: 'saltar', n: 1 }], 'fin')]))
+  assert.equal(salta[2].texto, 'V3: (2 pa en el mismo punto, saltar el hueco) x6 (12)')
+  assert.deepEqual(salta[2].avisos, [])
+  // al revés: el hueco cae sobre el pa
+  const mal = analizar(pz([...base, V([{ p: 'pa', n: 3, hueco: true }, { p: 'pa', n: 1 }], 'fin')]))
+  assert.deepEqual(mal[2].avisos, ['«pa en el hueco» no cae encima de una cadeneta de la vuelta anterior'])
+})

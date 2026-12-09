@@ -63,6 +63,7 @@ const limpiarPunto = e => ({
   ...(e.hebra != null && { hebra: uno(e.hebra, Object.keys(HEBRAS)) }),
   ...(e.lana != null && { lana: texto(e.lana, 100) }),
   ...(e.mismo === true && { mismo: true }),
+  ...(e.hueco === true && { hueco: true }),
 })
 
 function limpiarPieza(pz) {

@@ -1,14 +1,15 @@
-import { PUNTOS } from './puntos.js'
+import { PUNTOS, nombrePunto } from './puntos.js'
 
 const HEBRA_TEXTO = { trasera: ' (h. trasera)', delantera: ' (h. delantera)' }
 
 const suma = (lista, f) => lista.reduce((s, e) => s + f(e), 0)
 // Puntos de la vuelta anterior que consume un elemento. «mismo»: los n puntos van en un solo punto (abanico);
 // «grupo»: una parte de la vuelta repetida «veces» veces
-const usaDe = e => (e.grupo ? e.veces * suma(e.grupo, usaDe) : e.mismo ? 1 : PUNTOS[e.p].usa * e.n)
+// «hueco»: los n puntos van dentro del hueco de una cadeneta (uno solo)
+const usaDe = e => (e.grupo ? e.veces * suma(e.grupo, usaDe) : e.mismo || e.hueco ? 1 : PUNTOS[e.p].usa * e.n)
 const creaDe = e => (e.grupo ? e.veces * suma(e.grupo, creaDe) : PUNTOS[e.p].crea * e.n)
 
-const mismoPunto = (a, b) => !a.grupo && !b.grupo && a.p === b.p && a.n === b.n && !!a.mismo === !!b.mismo
+const mismoPunto = (a, b) => !a.grupo && !b.grupo && a.p === b.p && a.n === b.n && !!a.mismo === !!b.mismo && !!a.hueco === !!b.hueco
   && (a.hebra ?? '') === (b.hebra ?? '') && (a.lana ?? null) === (b.lana ?? null)
 
 // Solo para el texto: «1 pb, 1 aum, 1 pb, 1 aum» se escribe «(1 pb, 1 aum) x2». Elige el bloque que más cubre.
@@ -51,6 +52,7 @@ export function analizar(pieza, lanas = []) {
   const pref = pieza.inicio === 'plana' ? 'F' : 'V'
   const filas = []
   let prev = 0
+  let prevPuntos = [] // los puntos que dejó la vuelta anterior, para saber dónde están sus cadenetas
   let num = 0
   let baseSoloCadena = false
 
@@ -58,7 +60,7 @@ export function analizar(pieza, lanas = []) {
   const colorDe = e => e.lana ?? pieza.lana ?? null
   const ultimoColor = l => { const u = l.at(-1); return u ? (u.grupo ? ultimoColor(u.grupo) : colorDe(u)) : null }
   let color = pieza.lana ?? null
-  const punto = (e, verColor) => `${e.n} ${PUNTOS[e.p].abrev}${e.mismo ? ' en el mismo punto' : ''}${HEBRA_TEXTO[e.hebra] ?? ''}${verColor && colorDe(e) ? ' ' + nombreLana(colorDe(e)) : ''}`
+  const punto = (e, verColor) => `${nombrePunto(e)}${HEBRA_TEXTO[e.hebra] ?? ''}${verColor && colorDe(e) ? ' ' + nombreLana(colorDe(e)) : ''}`
   const texto = lista => lista.map(e => {
     if (!e.grupo) {
       const c = colorDe(e)
@@ -104,12 +106,18 @@ export function analizar(pieza, lanas = []) {
       ? Array.from({ length: e.veces }, () => creados(e.grupo)).flat()
       : Array(PUNTOS[e.p].crea * e.n).fill({ lana: colorDe(e), alto: PUNTOS[e.p].alto, p: e.p, ...(e.hebra && { hebra: e.hebra }) }))
     const uno = creados(base)
+    // Lo que gasta la vuelta, en orden: para comprobar que «en el hueco» y «saltar el hueco» caen sobre una cadeneta
+    const gastos = lista => lista.flatMap(e => e.grupo
+      ? Array.from({ length: e.veces }, () => gastos(e.grupo)).flat()
+      : e.mismo || e.hueco ? [{ e, usa: 1 }] : Array(e.n).fill({ e, usa: PUNTOS[e.p].usa }))
+    const gasta1 = gastos(base)
     const cada = []
     let veces = 1
     for (let c = 0; c < v.copias; c++) {
       num++
       // shortcut: si el óvalo tiene la cadeneta sola en V1, la V2 (alrededor de ella) no se comprueba
       const comprobar = num > 1 && !(num === 2 && baseSoloCadena)
+      const antes = prev
       const libres = prev - extra
       if (v.repetir === 'fin') {
         if (!usa1) avisos.add('Para repetir hasta el final hacen falta puntos tejidos sobre la vuelta anterior')
@@ -126,13 +134,23 @@ export function analizar(pieza, lanas = []) {
           : `${usa - prev === 1 ? 'Falta 1 punto' : `Faltan ${usa - prev} puntos`}: la vuelta anterior tiene ${prev}`)
       }
       prev = crea1 * veces + extra
+      if (comprobar && usa === antes) {
+        let i = extra
+        for (const g of Array.from({ length: veces }, () => gasta1).flat()) {
+          const enCad = prevPuntos.slice(i, i + g.usa).every(x => x.p === 'cad')
+          if (!enCad && g.e.hueco) avisos.add(`«${PUNTOS[g.e.p].abrev} en el hueco» no cae encima de una cadeneta de la vuelta anterior`)
+          if (!enCad && g.e.p === 'saltar') avisos.add('«Saltar el hueco» no cae encima de una cadeneta de la vuelta anterior')
+          i += g.usa
+        }
+      }
       const subidaPunto = extra ? [{ lana: uno[0]?.lana ?? colorDe({}), alto: uno[0]?.alto ?? 2 }] : []
       cada.push({ total: prev, veces, puntos: [...subidaPunto, ...Array.from({ length: veces }, () => uno).flat()] })
+      prevPuntos = cada.at(-1).puntos
     }
     if (primera) baseSoloCadena = pieza.inicio === 'ovalo' && soloCadena
 
     const comp = compactar(v.elementos)
-    const solo = v.elementos.length === 1 && !v.elementos[0].grupo && !v.elementos[0].mismo
+    const solo = v.elementos.length === 1 && !v.elementos[0].grupo && !v.elementos[0].mismo && !v.elementos[0].hueco
     // shortcut: el color de una vuelta repetida entera («hasta el final», «xN») se escribe una vez, sin tener en cuenta el ciclo
     // Las repeticiones llevan siempre las veces: «(1 pb, 1 aum) x6 (18)»; un bloque ya repetido multiplica sus veces
     let cuerpo = v.repetir === 'no' || veces <= 1 ? texto(comp)
@@ -153,18 +171,18 @@ export function analizar(pieza, lanas = []) {
 // «punto»: cada punto hecho (un aum o una dism cuentan 1). «grupo»: cada tramo seguido o cada vez de una repetición.
 export function pasos(v, veces, modo, lanas = [], lanaPieza = null) {
   const nombre = id => lanas.find(l => l.id === id)?.nombre ?? ''
-  const et = e => `${PUNTOS[e.p].abrev}${e.mismo ? ' en el mismo punto' : ''}${HEBRA_TEXTO[e.hebra] ?? ''}${e.lana && e.lana !== lanaPieza ? ' ' + nombre(e.lana) : ''}`
-  const escrito = lista => lista.map(e => (e.grupo ? `(${escrito(e.grupo)}) x${e.veces}` : `${e.n} ${et(e)}`)).join(', ')
+  const et = (e, n = e.n) => `${nombrePunto(e, n)}${HEBRA_TEXTO[e.hebra] ?? ''}${e.lana && e.lana !== lanaPieza ? ' ' + nombre(e.lana) : ''}`
+  const escrito = lista => lista.map(e => (e.grupo ? `(${escrito(e.grupo)}) x${e.veces}` : et(e))).join(', ')
   if (modo === 'grupo') {
     // Por los grupos que se leen en el texto: «1 pb, 1 aum, 1 pb, 1 aum» montado a mano cuenta como (1 pb, 1 aum) x2
     const comp = compactar(v.elementos)
-    const tramos = lista => lista.flatMap(e => (e.grupo ? Array(e.veces).fill(`(${escrito(e.grupo)})`) : [`${e.n} ${et(e)}`]))
+    const tramos = lista => lista.flatMap(e => (e.grupo ? Array(e.veces).fill(`(${escrito(e.grupo)})`) : [et(e)]))
     if (veces <= 1) return tramos(comp)
     const [e] = comp
-    if (comp.length === 1 && !e.grupo && !e.mismo) return [`${e.n * veces} ${et(e)}`]
+    if (comp.length === 1 && !e.grupo && !e.mismo && !e.hueco) return [et(e, e.n * veces)]
     return Array(veces).fill(`(${escrito(comp)})`)
   }
-  const uno = lista => lista.flatMap(e => (e.grupo ? Array.from({ length: e.veces }, () => uno(e.grupo)).flat() : Array(e.n).fill(`1 ${et(e)}`)))
+  const uno = lista => lista.flatMap(e => (e.grupo ? Array.from({ length: e.veces }, () => uno(e.grupo)).flat() : Array(e.n).fill(et(e, 1))))
   const una = uno(v.elementos)
   return Array.from({ length: Math.max(0, veces) }, () => una).flat()
 }

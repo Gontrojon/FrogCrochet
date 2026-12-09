@@ -9,7 +9,14 @@ export const PUNTOS = {
   pina: { abrev: 'piña', nombre: 'Punto piña (5 pa unidos)', usa: 1, crea: 1, alto: 2, teclas: ['ñ'] },
   popcorn: { abrev: 'popcorn', nombre: 'Punto popcorn (5 pa en el mismo punto, cerrado)', usa: 1, crea: 1, alto: 2, teclas: ['o'] },
   pd: { abrev: 'pd', nombre: 'Punto deslizado', usa: 1, crea: 1, alto: 0.5, teclas: ['l'] },
+  // Saltar el hueco: gasta una cadeneta de la vuelta anterior sin tejer nada encima
+  saltar: { abrev: 'saltar', nombre: 'Saltar el hueco (no se teje nada en esa cadeneta)', usa: 1, crea: 0, alto: 0, teclas: [] },
   cad: { abrev: 'cd', nombre: 'Cadeneta', usa: 0, crea: 1, alto: 0.5, teclas: ['c'] },
 }
+
+// Cómo se escribe un punto: «3 pa en el hueco», «2 pb en el mismo punto», «saltar el hueco»
+export const nombrePunto = (e, n = e.n) => (e.p === 'saltar'
+  ? (n === 1 ? 'saltar el hueco' : `saltar ${n} huecos`)
+  : `${n} ${PUNTOS[e.p].abrev}${e.hueco ? ' en el hueco' : e.mismo ? ' en el mismo punto' : ''}`)
 
 export const HEBRAS = { trasera: 'h. trasera (BLO)', delantera: 'h. delantera (FLO)' }

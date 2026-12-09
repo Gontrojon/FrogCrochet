@@ -50,7 +50,7 @@ const planos = l => l.flatMap(e => (e.grupo ? planos(e.grupo) : [e]))
 // Una vuelta «especial» perdería algo al reescribirla: otros puntos, hebras, abanicos o varios colores
 export function esEspecial(v) {
   const ps = planos(v.elementos)
-  return ps.some(e => !['pb', 'aum', 'dism'].includes(e.p) || e.hebra || e.mismo) || new Set(ps.map(e => e.lana ?? null)).size > 1
+  return ps.some(e => !['pb', 'aum', 'dism'].includes(e.p) || e.hebra || e.mismo || e.hueco) || new Set(ps.map(e => e.lana ?? null)).size > 1
 }
 
 // Puntos de cada vuelta (una por número) y los límites al arrastrar

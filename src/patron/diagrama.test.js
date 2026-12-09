@@ -83,3 +83,12 @@ test('las vueltas no se tuercen: cada aumento queda encima de su base', () => {
     assert.ok(dif < hueco * 1.5, `${dif} vs ${hueco}`)
   }
 })
+
+test('huecos: lo que va en el hueco sale encima de su cadeneta; saltar no dibuja nada', () => {
+  const pz = { inicio: 'AM', cierre: 'espiral', vueltas: [V([e('pb', 6)]), V([e('pa'), e('cad')], 'fin'), V([e('pa'), e('pa', 3, { hueco: true })], 'fin'), V([e('pa', 4), e('saltar')], 'fin')] }
+  const d = diagrama(pz, analizar(pz))
+  const cads = d.vueltas[1].simbolos.filter(s => s.p === 'cad')
+  const enHueco = d.vueltas[2].simbolos.filter(s => s.a && cads.some(c => dist(c.b, s.a) < 1e-9))
+  assert.equal(enHueco.length, 18) // 6 huecos × 3 pa, todos con su base en una cadeneta
+  assert.ok(!d.vueltas[3].simbolos.some(s => s.p === 'saltar'))
+})

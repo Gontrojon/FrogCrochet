@@ -75,7 +75,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
     cambiarVuelta(x => {
       const destino = abierta ? x.elementos.at(-1).grupo : x.elementos
       const u = destino.at(-1)
-      if (!aparte && u && !u.grupo && u.p === p && !u.mismo && (u.hebra ?? '') === hebra && (u.lana ?? '') === lana) u.n++
+      if (!aparte && u && !u.grupo && u.p === p && !u.mismo && !u.hueco && (u.hebra ?? '') === hebra && (u.lana ?? '') === lana) u.n++
       else destino.push(elemento(p))
     })
     setAparte(false)
@@ -94,7 +94,13 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
   const cambiarHebra = h => enMarcado(u => { if (u.hebra === h) delete u.hebra; else u.hebra = h })
   const cambiarMismo = () => enMarcado(u => {
     if (u.mismo) delete u.mismo
-    else if (u.n > 1 && PUNTOS[u.p].usa === 1 && PUNTOS[u.p].crea === 1) u.mismo = true
+    else if (u.n > 1 && PUNTOS[u.p].usa === 1 && PUNTOS[u.p].crea === 1) { u.mismo = true; delete u.hueco }
+  })
+  // «en el hueco»: dentro del hueco de una cadeneta de la vuelta anterior (uno o varios puntos)
+  const puedeHueco = e => PUNTOS[e.p].usa === 1 && PUNTOS[e.p].crea > 0
+  const cambiarHueco = () => enMarcado(u => {
+    if (u.hueco) delete u.hueco
+    else if (puedeHueco(u)) { u.hueco = true; delete u.mismo }
   })
   function quitarMarcado() {
     const [i, j] = activa
@@ -132,7 +138,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
           ...(hayPuntos && {
             a: () => ajustar(-1), arrowleft: () => ajustar(-1), d: () => ajustar(1), arrowright: () => ajustar(1),
             t: () => cambiarHebra('trasera'), f: () => cambiarHebra('delantera'),
-            x: cambiarMismo, delete: quitarMarcado,
+            x: cambiarMismo, h: cambiarHueco, delete: quitarMarcado,
           }),
         }[k]
       }
@@ -177,10 +183,16 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
           <option value="">Color de la pieza</option>
           {proyecto.lanas.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
         </select>
-        {e.n > 1 && PUNTOS[e.p].usa === 1 && PUNTOS[e.p].crea === 1 && (
+        {e.n > 1 && !e.hueco && PUNTOS[e.p].usa === 1 && PUNTOS[e.p].crea === 1 && (
           <label className="opcion">
             <input type="checkbox" checked={!!e.mismo} onChange={ev => cambiar((l, p) => { if (ev.target.checked) p.mismo = true; else delete p.mismo })} />
             en el mismo punto
+          </label>
+        )}
+        {puedeHueco(e) && (
+          <label className="opcion">
+            <input type="checkbox" checked={!!e.hueco} onChange={ev => cambiar((l, p) => { if (ev.target.checked) { p.hueco = true; delete p.mismo } else delete p.hueco })} />
+            en el hueco
           </label>
         )}
         <button className="peligro" aria-label="Quitar" onClick={() => cambiar(l => { l.splice(i, 1) })}>✕</button>

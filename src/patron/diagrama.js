@@ -16,7 +16,7 @@ function unidades(v, veces) {
       if (e.grupo) { for (let i = 0; i < e.veces; i++) recorrer(e.grupo); continue }
       const P = PUNTOS[e.p]
       // «n puntos en el mismo punto»: todos salen de una sola base
-      if (e.mismo) out.push({ e, usa: 1, crea: P.crea * e.n })
+      if (e.mismo || e.hueco) out.push({ e, usa: 1, crea: P.crea * e.n })
       else for (let i = 0; i < e.n; i++) out.push({ e, usa: P.usa, crea: P.crea })
     }
   }
@@ -183,7 +183,7 @@ export function diagrama(pieza, filas) {
           const ant = cabezas[j - 2] ?? cab, sig = cabezas[j] ?? cab
           s.lado = [sig[0] - ant[0], sig[1] - ant[1]]
         }
-        if (u.e.p === 'aum' || (u.e.mismo && u.crea > 1)) s.abierto = true
+        if (u.e.p === 'aum' || ((u.e.mismo || u.e.hueco) && u.crea > 1)) s.abierto = true
         simbolos.push(s)
       }
       b += u.usa

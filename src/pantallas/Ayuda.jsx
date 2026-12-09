@@ -9,6 +9,7 @@ const OTROS = [
     [['T'], 'Pone o quita la hebra trasera (BLO)'],
     [['F'], 'Pone o quita la hebra delantera (FLO)'],
     [['X'], 'Pone o quita «en el mismo punto» (abanico)'],
+    [['H'], 'Pone o quita «en el hueco» (dentro del hueco de una cadeneta)'],
     [['Supr'], 'Quita el punto'],
   ]],
   ['Vueltas', [
@@ -52,7 +53,7 @@ export default function Ayuda({ abierta, cerrar }) {
       <h3>Añadir punto</h3>
       <table>
         <tbody>
-          {Object.values(PUNTOS).map(p => (
+          {Object.values(PUNTOS).filter(p => p.teclas.length).map(p => (
             <tr key={p.abrev}><td>{teclas(p.teclas.map(t => t.toUpperCase()))}</td><td>{p.nombre} ({p.abrev})</td></tr>
           ))}
         </tbody>
