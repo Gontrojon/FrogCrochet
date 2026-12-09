@@ -65,6 +65,9 @@ export function diagrama(pieza, filas) {
     return [r * Math.cos(a), r * Math.sin(a)]
   }
 
+  // Fracción de vuelta que mide «d» de largo: para poner el pd y el número siempre a la misma distancia de la costura
+  const antes = (d, r) => d / Math.max(1e-6, 2 * recto + TAU * r)
+
   vueltas.forEach((vu, i) => {
     const k = i + 1
     // cada unidad recuerda su sitio en la vuelta, para poder editarla desde el diagrama
@@ -183,11 +186,11 @@ export function diagrama(pieza, filas) {
     // Vueltas cerradas: punto deslizado al primero
     if (cerrada) {
       const r = radios[k]
-      simbolos.push({ p: 'pd', b: enAnillo(r, (ovalo ? 0.999 : -0.012) + vu.giro), cierre: true, lana: colorDe(us.at(-1)?.e ?? {}) })
+      simbolos.push({ p: 'pd', b: enAnillo(r, -antes(0.4, r) + vu.giro), cierre: true, lana: colorDe(us.at(-1)?.e ?? {}) })
     }
     const etiqueta = plana
       ? [cabezas[0][0] - (k % 2 ? 1.6 : -1.6), res.altoFila]
-      : enAnillo(radios[k] + 0.2, (ovalo ? 0.995 : -0.03) + vu.giro)
+      : enAnillo(radios[k] + 0.2, -antes(1, radios[k] + 0.2) + vu.giro)
     res.vueltas.push({ id: vu.id, num: vu.num, simbolos, etiqueta })
     previas = cabezas
     previasF = vu.fr ?? null

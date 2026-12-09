@@ -92,3 +92,12 @@ test('huecos: lo que va en el hueco sale encima de su cadeneta; saltar no dibuja
   assert.equal(enHueco.length, 18) // 6 huecos × 3 pa, todos con su base en una cadeneta
   assert.ok(!d.vueltas[3].simbolos.some(s => s.p === 'saltar'))
 })
+
+test('el pd del cierre queda a la misma distancia de la subida en todas las vueltas', () => {
+  const vs = [V([e('pa', 12)])]
+  for (let k = 1; k <= 8; k++) vs.push(V([e('pa', k), e('pa', 2, { mismo: true })], 'fin', { subida: 3 }))
+  const pz = { inicio: 'AM', cierre: 'cerrada', vueltas: vs }
+  const d = diagrama(pz, analizar(pz))
+  const dists = d.vueltas.slice(1).map(v => dist(v.simbolos.find(s => s.p === 'pd').b, v.simbolos.find(s => s.p === 'subida').b))
+  assert.ok(Math.max(...dists) - Math.min(...dists) < 0.15, dists.join(', '))
+})
