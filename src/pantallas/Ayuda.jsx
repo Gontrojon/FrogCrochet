@@ -9,7 +9,7 @@ const OTROS = [
     [['T'], 'Pone o quita la hebra trasera (BLO)'],
     [['F'], 'Pone o quita la hebra delantera (FLO)'],
     [['X'], 'Pone o quita «en el mismo punto» (abanico)'],
-    [['H'], 'Pone o quita «en el hueco» (dentro del hueco de una cadeneta)'],
+    [['H'], 'Pone o quita «en el hueco» (dentro del hueco de una cadeneta; en una cd, «sobre el hueco»)'],
     [['Supr'], 'Quita el punto'],
   ]],
   ['Vueltas', [

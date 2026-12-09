@@ -97,7 +97,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
     else if (u.n > 1 && PUNTOS[u.p].usa === 1 && PUNTOS[u.p].crea === 1) { u.mismo = true; delete u.hueco }
   })
   // «en el hueco»: dentro del hueco de una cadeneta de la vuelta anterior (uno o varios puntos)
-  const puedeHueco = e => PUNTOS[e.p].usa === 1 && PUNTOS[e.p].crea > 0
+  const puedeHueco = e => e.p === 'cad' || (PUNTOS[e.p].usa === 1 && PUNTOS[e.p].crea > 0)
   const cambiarHueco = () => enMarcado(u => {
     if (u.hueco) delete u.hueco
     else if (puedeHueco(u)) { u.hueco = true; delete u.mismo }
@@ -192,7 +192,7 @@ export default function EditorPieza({ proyecto, pieza, editar, volver, tejer }) 
         {puedeHueco(e) && (
           <label className="opcion">
             <input type="checkbox" checked={!!e.hueco} onChange={ev => cambiar((l, p) => { if (ev.target.checked) { p.hueco = true; delete p.mismo } else delete p.hueco })} />
-            en el hueco
+            {e.p === 'cad' ? 'sobre el hueco' : 'en el hueco'}
           </label>
         )}
         <button className="peligro" aria-label="Quitar" onClick={() => cambiar(l => { l.splice(i, 1) })}>✕</button>

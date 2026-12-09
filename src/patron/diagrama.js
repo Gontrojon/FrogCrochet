@@ -2,7 +2,7 @@
 // Cada punto es un trazo de su base (el punto de la vuelta anterior donde se teje) a su cabeza (en su vuelta).
 // Redondas: anillos hacia fuera, también al disminuir; en espiral, una línea que gira sin cortes.
 // Óvalo: igual, alrededor de la cadeneta base. Plana: filas de ida y vuelta, una encima de otra.
-import { PUNTOS } from './puntos.js'
+import { PUNTOS, cdSobreHueco } from './puntos.js'
 import { contorno } from '../vista3d/geometria.js'
 
 const TAU = Math.PI * 2
@@ -16,7 +16,8 @@ function unidades(v, veces) {
       if (e.grupo) { for (let i = 0; i < e.veces; i++) recorrer(e.grupo); continue }
       const P = PUNTOS[e.p]
       // «n puntos en el mismo punto»: todos salen de una sola base
-      if (e.mismo || e.hueco) out.push({ e, usa: 1, crea: P.crea * e.n })
+      if (cdSobreHueco(e)) for (let i = 0; i < e.n; i++) out.push({ e, usa: 1, crea: 1 })
+      else if (e.mismo || e.hueco) out.push({ e, usa: 1, crea: P.crea * e.n })
       else for (let i = 0; i < e.n; i++) out.push({ e, usa: P.usa, crea: P.crea })
     }
   }

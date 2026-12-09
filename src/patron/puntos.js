@@ -17,6 +17,9 @@ export const PUNTOS = {
 // Cómo se escribe un punto: «3 pa en el hueco», «2 pb en el mismo punto», «saltar el hueco»
 export const nombrePunto = (e, n = e.n) => (e.p === 'saltar'
   ? (n === 1 ? 'saltar el hueco' : `saltar ${n} huecos`)
-  : `${n} ${PUNTOS[e.p].abrev}${e.hueco ? ' en el hueco' : e.mismo ? ' en el mismo punto' : ''}`)
+  : `${n} ${PUNTOS[e.p].abrev}${e.hueco ? (e.p === 'cad' ? ' sobre el hueco' : ' en el hueco') : e.mismo ? ' en el mismo punto' : ''}`)
+
+// Cadenetas «sobre el hueco»: cada una ocupa una cadeneta de la vuelta anterior (el agujero sigue subiendo)
+export const cdSobreHueco = e => e.p === 'cad' && !!e.hueco
 
 export const HEBRAS = { trasera: 'h. trasera (BLO)', delantera: 'h. delantera (FLO)' }

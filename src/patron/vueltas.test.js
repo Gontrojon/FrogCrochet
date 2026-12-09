@@ -185,5 +185,22 @@ test('huecos: «en el hueco» y «saltar el hueco» gastan una cadeneta; aviso s
   assert.deepEqual(salta[2].avisos, [])
   // al revés: el hueco cae sobre el pa
   const mal = analizar(pz([...base, V([{ p: 'pa', n: 3, hueco: true }, { p: 'pa', n: 1 }], 'fin')]))
-  assert.deepEqual(mal[2].avisos, ['«pa en el hueco» no cae encima de una cadeneta de la vuelta anterior'])
+  assert.deepEqual(mal[2].avisos, ['«3 pa en el hueco» no cae encima de una cadeneta de la vuelta anterior'])
+})
+
+test('cd sobre el hueco: ocupa la cadeneta de abajo y la columna de huecos queda alineada', () => {
+  const V = (elementos, repetir = 'no') => ({ id: Math.random().toString(36), elementos, repetir, copias: 1, subida: 0 })
+  const pa = (n = 1, x = {}) => ({ p: 'pa', n, ...x })
+  const pz = { inicio: 'AM', cierre: 'espiral', vueltas: [
+    V([pa(6)]),
+    V([pa(2, { mismo: true })], 'fin'), // 12
+    V([pa(), pa(2, { mismo: true }), { p: 'cad', n: 1 }], 'fin'), // (1 pa, 2 pa, 1 cd) x6 = 24
+    V([pa(), pa(), pa(2, { mismo: true }), { p: 'cad', n: 1, hueco: true }], 'fin'), // x6 = 30
+  ] }
+  const f = analizar(pz)
+  assert.equal(f[3].texto, 'V4: (1 pa, 1 pa, 2 pa en el mismo punto, 1 cd sobre el hueco) x6 (30)')
+  assert.deepEqual(f[3].avisos, [])
+  // si la cd sobre el hueco no cae en una cadeneta, avisa
+  pz.vueltas[3].elementos = [{ p: 'cad', n: 1, hueco: true }, pa(), pa(), pa(2, { mismo: true })]
+  assert.deepEqual(analizar(pz)[3].avisos, ['«1 cd sobre el hueco» no cae encima de una cadeneta de la vuelta anterior'])
 })

@@ -1,4 +1,4 @@
-import { PUNTOS, nombrePunto } from './puntos.js'
+import { PUNTOS, nombrePunto, cdSobreHueco } from './puntos.js'
 
 const HEBRA_TEXTO = { trasera: ' (h. trasera)', delantera: ' (h. delantera)' }
 
@@ -6,7 +6,7 @@ const suma = (lista, f) => lista.reduce((s, e) => s + f(e), 0)
 // Puntos de la vuelta anterior que consume un elemento. «mismo»: los n puntos van en un solo punto (abanico);
 // «grupo»: una parte de la vuelta repetida «veces» veces
 // «hueco»: los n puntos van dentro del hueco de una cadeneta (uno solo)
-const usaDe = e => (e.grupo ? e.veces * suma(e.grupo, usaDe) : e.mismo || e.hueco ? 1 : PUNTOS[e.p].usa * e.n)
+const usaDe = e => (e.grupo ? e.veces * suma(e.grupo, usaDe) : cdSobreHueco(e) ? e.n : e.mismo || e.hueco ? 1 : PUNTOS[e.p].usa * e.n)
 const creaDe = e => (e.grupo ? e.veces * suma(e.grupo, creaDe) : PUNTOS[e.p].crea * e.n)
 
 const mismoPunto = (a, b) => !a.grupo && !b.grupo && a.p === b.p && a.n === b.n && !!a.mismo === !!b.mismo && !!a.hueco === !!b.hueco
@@ -109,7 +109,7 @@ export function analizar(pieza, lanas = []) {
     // Lo que gasta la vuelta, en orden: para comprobar que «en el hueco» y «saltar el hueco» caen sobre una cadeneta
     const gastos = lista => lista.flatMap(e => e.grupo
       ? Array.from({ length: e.veces }, () => gastos(e.grupo)).flat()
-      : e.mismo || e.hueco ? [{ e, usa: 1 }] : Array(e.n).fill({ e, usa: PUNTOS[e.p].usa }))
+      : cdSobreHueco(e) ? Array(e.n).fill({ e, usa: 1 }) : e.mismo || e.hueco ? [{ e, usa: 1 }] : Array(e.n).fill({ e, usa: PUNTOS[e.p].usa }))
     const gasta1 = gastos(base)
     const cada = []
     let veces = 1
@@ -138,7 +138,7 @@ export function analizar(pieza, lanas = []) {
         let i = extra
         for (const g of Array.from({ length: veces }, () => gasta1).flat()) {
           const enCad = prevPuntos.slice(i, i + g.usa).every(x => x.p === 'cad')
-          if (!enCad && g.e.hueco) avisos.add(`«${PUNTOS[g.e.p].abrev} en el hueco» no cae encima de una cadeneta de la vuelta anterior`)
+          if (!enCad && g.e.hueco) avisos.add(`«${nombrePunto(g.e)}» no cae encima de una cadeneta de la vuelta anterior`)
           if (!enCad && g.e.p === 'saltar') avisos.add('«Saltar el hueco» no cae encima de una cadeneta de la vuelta anterior')
           i += g.usa
         }
