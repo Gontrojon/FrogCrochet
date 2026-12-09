@@ -66,13 +66,18 @@ function simbolo(s, i) {
       break
     case 'mpa':
     case 'pa':
+    case 'pad':
+    case 'pat': {
       out.push(linea(pie, cabeza, i + 'p'), linea(mas(cabeza, n, -0.25), mas(cabeza, n, 0.25), i + 't'))
-      if (s.p === 'pa') {
-        // la rayita cruzada del punto alto
-        const m = mas(pie, u, Math.hypot(...resta(cabeza, pie)) * 0.5)
-        out.push(linea(mas(mas(m, n, -0.18), u, -0.1), mas(mas(m, n, 0.18), u, 0.1), i + 'r'))
+      // las rayitas cruzadas: una el punto alto, dos el doble, tres el triple
+      const rayas = { pa: 1, pad: 2, pat: 3 }[s.p] ?? 0
+      const largo = Math.hypot(...resta(cabeza, pie))
+      for (let k = 0; k < rayas; k++) {
+        const m = mas(pie, u, largo * (0.5 + (k - (rayas - 1) / 2) * 0.16))
+        out.push(linea(mas(mas(m, n, -0.18), u, -0.1), mas(mas(m, n, 0.18), u, 0.1), i + 'r' + k))
       }
       break
+    }
     case 'pina':
       // cinco patas que salen de la base y se juntan arriba
       for (let k = -2; k <= 2; k++) {

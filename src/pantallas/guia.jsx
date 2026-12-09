@@ -93,7 +93,7 @@ export const GUIA = [
   {
     id: 'diagrama', titulo: 'Diagrama', contenido: (
       <>
-        <p>El botón <b>Diagrama</b> dibuja la pieza con los símbolos de siempre: × punto bajo, T medio punto alto, T con raya punto alto, óvalo cadeneta, óvalo relleno punto deslizado, V aumento, Λ disminución.</p>
+        <p>El botón <b>Diagrama</b> dibuja la pieza con los símbolos de siempre: × punto bajo, T medio punto alto, T con una raya punto alto (dos rayas el doble, tres el triple), óvalo cadeneta, óvalo relleno punto deslizado, V aumento, Λ disminución.</p>
         <h4>Cambiarlo pulsando</h4>
         <ul>
           <li>Pulsa un símbolo y sale su menú: <b>Cambiar por</b> otro punto, <b>Quitar</b>, <b>Añadir detrás</b>, hebra, color, <b>en el hueco</b> y <b>Uno más en el mismo punto (V)</b>.</li>

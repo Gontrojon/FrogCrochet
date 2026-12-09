@@ -211,3 +211,8 @@ test('abanicos seguidos se escriben como repetición', () => {
   const pz = { inicio: 'AM', cierre: 'espiral', vueltas: [V([{ p: 'pa', n: 6 }]), V(Array.from({ length: 6 }, () => ({ ...fan })))] }
   assert.equal(analizar(pz)[1].texto, 'V2: (2 pa en el mismo punto) x6 (12)')
 })
+
+test('punto alto doble y triple: se escriben y cuentan como un punto', () => {
+  const pz = { inicio: 'AM', cierre: 'cerrada', vueltas: [V([e('pa', 12)]), V([e('pad', 1), e('pat', 1)], 'fin', 1, 4)] }
+  assert.equal(analizar(pz)[1].texto, 'V2: 4 cd → (1 pad, 1 pat) x6 → pd (12)')
+})
